@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use TE Lab in your research, please cite it as below."
+title: "TE Lab: browser-based analysis modules for agricultural economics research"
+type: software
+authors:
+  - family-names: "Jagadeshwaran"
+    given-names: "P."
+    affiliation: "Tech Economist, Coimbatore"
+version: "1.0.0"
+date-released: "2026-12-16"
+license: CC-BY-NC-ND-4.0
+url: "https://www.techeconomist.in/analytical-tools.html"
+repository-code: "https://github.com/techeconomist-oss/Tech-Economist"
+keywords:
+  - agricultural economics
+  - agricultural statistics
+  - design of experiments
+  - ANOVA
+  - DMRT
+  - Markov chain
