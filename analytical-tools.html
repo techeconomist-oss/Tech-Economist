@@ -161,6 +161,11 @@ table.out{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeri
 @media(max-width:760px){.gform{grid-template-columns:1fr 1fr}}
 .interp{border-left:4px solid var(--gold);background:#fffaf0;padding:12px 14px;border-radius:0 10px 10px 0;font-size:14.5px}
 .report{background:#f7f9fc;border:1px dashed #b9c7da;padding:12px 14px;border-radius:10px;font-size:14.5px}
+.cite{border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;font-size:14px}
+.cite p{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px}
+.cite p b{color:var(--navy);font-size:13px}
+.cite a{overflow-wrap:anywhere}
+@media(max-width:560px){.cite p{grid-template-columns:1fr;gap:2px}}
 .exp{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.show{opacity:1}
@@ -211,6 +216,26 @@ const TASKS=[
    {id:'cite',ab:'CM',n:'Citation Manager',e:'DOI to six styles',s:'live',url:'citation.html'},
    {id:'bib',ab:'BM',n:'BibMerge',e:'Scopus + WoS merge',s:'soon'}]}];
 const ALL=TASKS.flatMap(t=>t.m.map(m=>({...m,task:t.t,k:t.k})));
+const CITE={ver:'1.0.0',doi:'10.5281/zenodo.25275403',
+ apa:'Jagadeshwaran, P. (2026). <i>TE Lab: Browser-based analysis modules for agricultural economics research</i> (Version 1.0.0) [Computer software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.25275403" target="_blank" rel="noopener">https://doi.org/10.5281/zenodo.25275403</a>',
+ method:'Gomez, K. A., &amp; Gomez, A. A. (1984). <i>Statistical procedures for agricultural research</i> (2nd ed.). John Wiley &amp; Sons.',
+ bib:`@software{jagadeshwaran_2026_telab,
+  author    = {Jagadeshwaran, P.},
+  title     = {TE Lab: Browser-based analysis modules for agricultural economics research},
+  year      = {2026},
+  publisher = {Zenodo},
+  version   = {1.0.0},
+  doi       = {10.5281/zenodo.25275403},
+  url       = {https://doi.org/10.5281/zenodo.25275403}
+}
+@book{gomez_1984,
+  author    = {Gomez, Kwanchai A. and Gomez, Arturo A.},
+  title     = {Statistical Procedures for Agricultural Research},
+  edition   = {2},
+  year      = {1984},
+  publisher = {John Wiley \& Sons}
+}`,
+ ris:`TY  - COMP\r\nAU  - Jagadeshwaran, P.\r\nTI  - TE Lab: Browser-based analysis modules for agricultural economics research\r\nPY  - 2026\r\nET  - 1.0.0\r\nPB  - Zenodo\r\nDO  - 10.5281/zenodo.25275403\r\nUR  - https://doi.org/10.5281/zenodo.25275403\r\nER  - \r\nTY  - BOOK\r\nAU  - Gomez, Kwanchai A.\r\nAU  - Gomez, Arturo A.\r\nTI  - Statistical Procedures for Agricultural Research\r\nET  - 2\r\nPY  - 1984\r\nPB  - John Wiley & Sons\r\nER  - \r\n`};
 const STLBL={live:'Live',new:'New frame',soon:'Coming soon'};
 
 /* ---------- home ---------- */
@@ -320,9 +345,15 @@ function drawRight(){const P=$('#right');
  <h3>Interpretation</h3><p class="interp">${interp}</p>
  <h3>How to report<button class="b" data-copy="report">Copy</button></h3><p class="report" id="t_report">${rep}</p>
  <div class="exp"><button class="b g" id="dlcsv">Download results (CSV)</button><button class="b" id="prt">Print / save as PDF</button><button class="b" data-s3="1">Edit data</button></div>
- <p style="font-size:12.5px;color:var(--muted);margin-top:12px">Method: Gomez, K.A. &amp; Gomez, A.A. (1984). <i>Statistical Procedures for Agricultural Research</i>. Wiley.</p></div>`;
+ <h3>Cite</h3><div class="cite">
+  <p><b>Software</b><span id="c_apa">${CITE.apa}</span></p>
+  <p><b>Method</b><span id="c_meth">${CITE.method}</span></p>
+  <p><b>Methods text</b><span id="c_txt">Data were analysed as a randomized block design (Gomez &amp; Gomez, 1984) using the RBD module of TE Lab v${CITE.ver} (Jagadeshwaran, 2026).${O.dmrt?` Treatment means were compared by Duncan's multiple range test at the ${R.a*100}% level.`:''}</span></p>
+  <div class="exp" style="border:0;margin:0;padding:0"><button class="b" data-cc="c_apa">Copy APA</button><button class="b" data-cc="c_txt">Copy methods text</button><button class="b" id="c_bib">Copy BibTeX</button><button class="b" id="c_ris">Download RIS</button></div></div></div>`;
  drawChart();bindChart();
  P.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copy(b.dataset.copy));
+ P.querySelectorAll('[data-cc]').forEach(b=>b.onclick=()=>copyText($('#'+b.dataset.cc).textContent));
+ $('#c_bib').onclick=()=>copyText(CITE.bib);$('#c_ris').onclick=()=>saveFile('te-lab-rbd-citation.ris',CITE.ris);
  $('#dlcsv').onclick=dl;$('#prt').onclick=()=>{try{print()}catch(e){toast('Printing is not available in this preview')}};P.querySelector('[data-s3]').onclick=()=>$('#left').scrollIntoView({behavior:'smooth',block:'start'});}
 const C={title:'',xlab:'Treatment',ylab:'',color:'#2563eb',other:'#93b4f8',hl:true,labels:'both',vdec:'2',ydec:'auto',ticks:true,err:'none',sort:'mean',grid:true,h:320,fs:12,ymax:''};
 function chartSVG(W){const H=+C.h||320,fs=+C.fs||12,n=R.t,ttl=C.title.trim(),pt=(ttl?fs*2.4:12)+fs*1.6,pl=fs*4.6,pb=fs*4.2,pr=12;
@@ -380,6 +411,7 @@ let DLNS;async function saveFile(name,data){
  try{if(window.claude&&claude.use){if(DLNS===undefined)DLNS=await claude.use('downloads');if(DLNS){await DLNS.save({filename:name,data});toast('Saved '+name);return}}}catch(e){if(e&&e.code==='declined')return;}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Downloaded '+name)}catch(e){toast('Download is not available here')}}
 function tableText(id){return [...$(id).rows].map(r=>[...r.cells].map(c=>c.textContent).join('\t')).join('\n')}
+function copyText(txt){try{navigator.clipboard.writeText(txt).then(()=>toast('Copied'),()=>toast('Copy was blocked here'))}catch(e){toast('Copy was blocked here')}}
 function copy(k){const txt=k==='means'?tableText('#t_means'):k==='anova'?tableText('#t_anova'):$('#t_report').textContent;
  try{navigator.clipboard.writeText(txt).then(()=>toast('Copied, paste into Word or Excel'),()=>toast('Copy was blocked here'))}catch(e){toast('Copy was blocked here')}}
 function dl(){const csv=['Treatment means',tableText('#t_means'),'','ANOVA',tableText('#t_anova')].join('\n').replace(/\t/g,',');saveFile(fname('csv'),csv)}

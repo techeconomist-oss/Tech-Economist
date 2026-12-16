@@ -7,6 +7,14 @@ authors:
     given-names: "P."
     affiliation: "Tech Economist, Coimbatore"
 version: "1.0.0"
+doi: "10.5281/zenodo.25275402"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25275402"
+    description: "All versions of TE Lab"
+  - type: doi
+    value: "10.5281/zenodo.25275403"
+    description: "TE Lab version 1.0.0"
 date-released: "2026-12-16"
 license: CC-BY-NC-ND-4.0
 url: "https://www.techeconomist.in/analytical-tools.html"
