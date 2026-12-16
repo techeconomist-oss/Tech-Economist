@@ -242,7 +242,6 @@ const TASKS=[
 const ALL=TASKS.flatMap(t=>t.m.map(m=>({...m,task:t.t,k:t.k})));
 const CITE={ver:'1.1.0',doi:'10.5281/zenodo.25278114',
  apa:'Jagadeshwaran, P. (2026). <i>TE Lab: Browser-based analysis modules for agricultural economics research</i> (Version 1.1.0) [Computer software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.25278114" target="_blank" rel="noopener">https://doi.org/10.5281/zenodo.25278114</a>',
- method:'Gomez, K. A., &amp; Gomez, A. A. (1984). <i>Statistical procedures for agricultural research</i> (2nd ed.). John Wiley &amp; Sons.',
  bib:`@software{jagadeshwaran_2026_telab,
   author    = {Jagadeshwaran, P.},
   title     = {TE Lab: Browser-based analysis modules for agricultural economics research},
@@ -251,15 +250,8 @@ const CITE={ver:'1.1.0',doi:'10.5281/zenodo.25278114',
   version   = {1.1.0},
   doi       = {10.5281/zenodo.25278114},
   url       = {https://doi.org/10.5281/zenodo.25278114}
-}
-@book{gomez_1984,
-  author    = {Gomez, Kwanchai A. and Gomez, Arturo A.},
-  title     = {Statistical Procedures for Agricultural Research},
-  edition   = {2},
-  year      = {1984},
-  publisher = {John Wiley \& Sons}
 }`,
- ris:`TY  - COMP\r\nAU  - Jagadeshwaran, P.\r\nTI  - TE Lab: Browser-based analysis modules for agricultural economics research\r\nPY  - 2026\r\nET  - 1.1.0\r\nPB  - Zenodo\r\nDO  - 10.5281/zenodo.25278114\r\nUR  - https://doi.org/10.5281/zenodo.25278114\r\nER  - \r\nTY  - BOOK\r\nAU  - Gomez, Kwanchai A.\r\nAU  - Gomez, Arturo A.\r\nTI  - Statistical Procedures for Agricultural Research\r\nET  - 2\r\nPY  - 1984\r\nPB  - John Wiley & Sons\r\nER  - \r\n`};
+ ris:`TY  - COMP\r\nAU  - Jagadeshwaran, P.\r\nTI  - TE Lab: Browser-based analysis modules for agricultural economics research\r\nPY  - 2026\r\nET  - 1.1.0\r\nPB  - Zenodo\r\nDO  - 10.5281/zenodo.25278114\r\nUR  - https://doi.org/10.5281/zenodo.25278114\r\nER  - \r\n`};
 const STLBL={live:'Live',new:'New frame',soon:'Coming soon'};
 
 /* ---------- home ---------- */
@@ -372,8 +364,7 @@ function drawRight(){const P=$('#right');
  <div class="exp"><button class="b g" id="dlcsv">Download results (CSV)</button><button class="b" id="prt">Print / save as PDF</button><button class="b" data-s3="1">Edit data</button></div>
  <h3>Cite</h3><div class="cite">
   <p><b>Software</b><span id="c_apa">${CITE.apa}</span></p>
-  <p><b>Method</b><span id="c_meth">${CITE.method}</span></p>
-  <p><b>Methods text</b><span id="c_txt">Data were analysed as a randomized block design (Gomez &amp; Gomez, 1984) using the RBD module of TE Lab v${CITE.ver} (Jagadeshwaran, 2026).${O.dmrt?` Treatment means were compared by Duncan's multiple range test at the ${R.a*100}% level.`:''}</span></p>
+  <p><b>Methods text</b><span id="c_txt">Data were analysed as a randomized block design using the RBD module of TE Lab v${CITE.ver} (Jagadeshwaran, 2026).${O.dmrt?` Treatment means were compared by Duncan's multiple range test at the ${R.a*100}% level.`:''}</span></p>
   <div class="exp" style="border:0;margin:0;padding:0"><button class="b" data-cc="c_apa">Copy APA</button><button class="b" data-cc="c_txt">Copy methods text</button><button class="b" id="c_bib">Copy BibTeX</button><button class="b" id="c_ris">Download RIS</button></div></div></div>`;
  drawChart();bindChart();
  P.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copy(b.dataset.copy));
@@ -974,7 +965,7 @@ function mkDrawRes(){const P=$('#right');const R=MK.res;
   `The model reproduces the observed shares with a mean absolute error of ${(r.fit.mad*100).toFixed(2)} share-points.`+(r.under?` With ${py.length} years and ${n} ${K.ents}, there are fewer transitions than ${K.ents}, so the matrix is not uniquely determined; treat individual probabilities with caution or combine small ${K.ents}.`:'');
  const rep=`The transition probability matrix of ${K.what} for ${t0}–${t1}, estimated by ${ml}, identified ${e(best)} as the most stable ${K.subj} (retention probability ${ret[best].toFixed(3)}) and ${e(worst)} as the least stable (${ret[worst].toFixed(3)}); the mean absolute prediction error was ${(r.fit.mad*100).toFixed(2)} share-points.`;
  const refs=M.ref==='mad'?['mad','ljz']:[M.ref];
- const methTxt=`The transition probability matrix of ${K.what} was estimated for ${t0}–${t1} by ${ml}${R.method==='gme'?` (${R.gme.prior==='loyalty'?'loyalty prior, diagonal 0.5':'uniform prior'}, ${R.gme.cSigma}σ error support)`:''} (${refs.map(k=>MK_REFS[k].intext).join('; ')}) using the Markov chain module of TE Lab v${CITE.ver} (Jagadeshwaran, 2026).`;
+ const methTxt=`The transition probability matrix of ${K.what} was estimated for ${t0}–${t1} by ${ml}${R.method==='gme'?` (${R.gme.prior==='loyalty'?'loyalty prior, diagonal 0.5':'uniform prior'}, ${R.gme.cSigma}σ error support)`:''} using the Markov chain module of TE Lab v${CITE.ver} (Jagadeshwaran, 2026).`;
  const ph=(MK.horizon>0)?Array.from({length:MK.horizon},(_,h)=>t1+h+1):[];
  P.innerHTML=`<h2>Results <span>${esc(M.n)}${R.method==='gme'?` · ${R.gme.prior==='loyalty'?'loyal prior':'uniform prior'}, ${R.gme.cSigma}σ`:''}</span></h2><div class="res">
  ${R.per.length>1?`<div class="mktabs" role="tablist">${R.per.map((p,i)=>`<button role="tab" aria-selected="${i===MK.view}" data-v="${i}" class="${i===MK.view?'on':''}">${esc(p.label)} <small>${p.years[0]}–${p.years[p.years.length-1]}</small></button>`).join('')}</div>`:''}
@@ -998,7 +989,6 @@ function mkDrawRes(){const P=$('#right');const R=MK.res;
  <h3>How to report<button class="b" id="mkRepC">Copy</button></h3><p class="report" id="mk_rep">${rep}</p>
  <h3>Cite</h3><div class="cite">
   <p><b>Software</b><span id="mk_apa">${CITE.apa}</span></p>
-  ${refs.map((k,i)=>`<p><b>${i?'':'Method'}</b><span>${MK_REFS[k].apa}</span></p>`).join('')}
   <p><b>Methods text</b><span id="mk_mt">${methTxt}</span></p>
   <div class="exp" style="border:0;margin:0;padding:0"><button class="b" id="mkCa">Copy APA</button><button class="b" id="mkCm">Copy methods text</button><button class="b" id="mkCb">Copy BibTeX</button><button class="b" id="mkCr">Download RIS</button></div></div>
  <div class="exp"><button class="b g" id="mkCsv">Download results (CSV)</button><button class="b" id="mkPrt">Print / save as PDF</button><button class="b" id="mkEd">Edit data</button></div></div>`;
@@ -1006,8 +996,8 @@ function mkDrawRes(){const P=$('#right');const R=MK.res;
  P.querySelectorAll('[data-mc]').forEach(b=>b.onclick=()=>copyText(tableText('#'+b.dataset.mc)));
  $('#mkRepC').onclick=()=>copyText($('#mk_rep').textContent);
  $('#mkCa').onclick=()=>copyText($('#mk_apa').textContent);$('#mkCm').onclick=()=>copyText($('#mk_mt').textContent);
- $('#mkCb').onclick=()=>copyText([CITE.bib.split('\n@book')[0],...refs.map(k=>MK_REFS[k].bib)].join('\n'));
- $('#mkCr').onclick=()=>saveFile('te-lab-markov-citation.ris',CITE.ris.split('TY  - BOOK')[0]+refs.map(k=>MK_REFS[k].ris).join(''));
+ $('#mkCb').onclick=()=>copyText(CITE.bib);
+ $('#mkCr').onclick=()=>saveFile('te-lab-markov-citation.ris',CITE.ris);
  $('#mkCsv').onclick=()=>{const parts=['Transition probability matrix ('+t0+'-'+t1+')',tableText('#mk_tpm'),'','Retention, gains and losses',tableText('#mk_ret')];if($('#mk_proj'))parts.push('','Projected shares (%)',tableText('#mk_proj'));if($('#mk_cmp'))parts.push('','Retention across periods',tableText('#mk_cmp'));
   saveFile('markov-results.csv',parts.join('\n').split('\n').map(l=>l.split('\t').map(c=>/[",]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c).join(',')).join('\n'))};
  $('#mkPrt').onclick=()=>{try{print()}catch(x){toast('Printing is not available here')}};
