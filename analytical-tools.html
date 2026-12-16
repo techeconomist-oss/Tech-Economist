@@ -198,6 +198,14 @@ table.out{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeri
 .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
 @media(max-width:900px){.mkm{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.mkm{grid-template-columns:1fr}.mkpr{grid-template-columns:1fr 1fr}.mkpr span{display:none}}
+.fac{grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.fac small{font-weight:500;color:var(--muted)}
+.fac input[type=text]{padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#f9fbfe;font-size:15px}
+#fGrid td.lv{padding:8px 10px;font-weight:600;color:var(--navy);background:#f7f9fc;white-space:nowrap}
+.out.fmt td,.out.fmt th{text-align:center;white-space:nowrap}.out.fmt td:first-child,.out.fmt th:first-child{text-align:left;font-weight:700}
+.out.fmt td.mg{font-weight:700;background:#f7f9fc}
+sup.sl{font-weight:800;color:var(--blue);font-size:11px;margin-left:2px}
+@media(max-width:760px){.fac{grid-template-columns:1fr 1fr}}
 </style>
 <main id="ws" class="ws" aria-live="polite"></main>
 <div class="toast" id="toast"></div>
@@ -217,8 +225,8 @@ const IC={
 const TASKS=[
  {k:'design',c:'#2563eb',t:'Compare treatments',d:'Field and lab experiments',m:[
    {id:'rbd',ab:'RBD',n:'Randomized Block Design',e:'ANOVA · CD · DMRT letters',s:'new'},
-   {id:'crd',ab:'CRD',n:'Completely Randomized Design',e:'One-way ANOVA',s:'soon'},
-   {id:'fact',ab:'FAC',n:'Factorial RBD',e:'Main effects and interaction',s:'soon'},
+   {id:'crd',ab:'CRD',n:'Completely Randomized Design',e:'ANOVA · CD · DMRT, unequal replications',s:'new'},
+   {id:'fact',ab:'FAC',n:'Factorial RBD',e:'Two factors, interaction, CD · DMRT',s:'new'},
    {id:'agres',ab:'AR',n:'AgRes Suite (current tool)',e:'CRD, RBD, LSD, factorial',s:'live',url:'agres.html'}]},
  {k:'trade',c:'#0f766e',t:'Analyse trade',d:'Markets, competitiveness, policy',m:[
    {id:'markov',ab:'MC',n:'Markov chain analysis',e:'Export markets, cropping pattern',s:'new'},
@@ -272,7 +280,8 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
 function show(v){$('#home').style.display=v==='home'?'block':'none';$('#ws').classList.toggle('on',v!=='home');if(v==='home'){$('#crumb').innerHTML='';try{history.replaceState(null,'',location.pathname)}catch(e){}}scrollTo(0,0)}
 function open(id){find.value='';pal.classList.remove('open');find.blur();const m=ALL.find(x=>x.id===id);if(!m)return;
  $('#crumb').innerHTML=`<span>›</span><span>${esc(m.task)}</span><span>›</span><b>${esc(m.n)}</b>`;
- if(id==='rbd'){renderRBD();show('ws');try{location.hash='rbd'}catch(e){}return}
+ if(id==='rbd'||id==='crd'){useDesign(id);renderRBD();show('ws');try{location.hash=id}catch(e){}return}
+ if(id==='fact'){renderFAC();show('ws');try{location.hash='fact'}catch(e){}return}
  if(id==='markov'){renderMK();show('ws');try{location.hash='markov'}catch(e){}return}
  if(m.url){if(m.url.startsWith('http'))window.open(m.url,'_blank','noopener');else location.href=m.url;return}
  $('#ws').innerHTML=`<div class="soonbox"><span class="ab ${m.s==='soon'?'s':''}" style="margin:0 auto 12px;width:46px;height:40px">${m.ab}</span><h1>${esc(m.n)}</h1><p>${m.s==='live'?'':'Coming soon'}</p>${m.url?`<a class="b p" href="${m.url}"${m.url.startsWith('http')?' target="_blank" rel="noopener"':''}>Open</a> `:''}<button class="b" onclick="document.getElementById('goHome').click()">Back</button></div>`;show('ws');}
@@ -280,12 +289,17 @@ function open(id){find.value='';pal.classList.remove('open');find.blur();const m
 /* ---------- RBD module ---------- */
 const SAMPLE={t:['ADT 45','CO 51','TKM 13','ASD 16','IR 64'],r:4,y:[[5.2,5.6,5.0,5.4],[6.1,6.4,5.9,6.3],[4.8,5.1,4.6,5.0],[5.5,5.3,5.8,5.6],[4.9,4.7,5.2,4.8]]};
 let D={t:[...SAMPLE.t],r:4,y:SAMPLE.y.map(r=>[...r])},O={resp:'Grain yield',unit:'t/ha',alpha:0.05,dmrt:true},R=null;
+const CSAMPLE={t:['Control','Hydropriming','KNO3 1%','GA3 100 ppm','CaCl2 2%'],r:4,y:[[72,68,75,70],[80,84,78,82],[88,85,90,86],[91,94,89,null],[79,76,81,78]]};
+const DES_INFO={rbd:{ab:'RBD',n:'Randomized Block Design',smp:SAMPLE,o:{resp:'Grain yield',unit:'t/ha'}},crd:{ab:'CRD',n:'Completely Randomized Design',smp:CSAMPLE,o:{resp:'Germination',unit:'%'}}};
+let DES='rbd';const DST={};
+function useDesign(d){if(d===DES)return;DST[DES]={D,O,R,C};DES=d;const st=DST[d],I=DES_INFO[d];
+ if(st){D=st.D;O=st.O;R=st.R;C=st.C}else{D={t:[...I.smp.t],r:I.smp.r,y:I.smp.y.map(r=>[...r])};O={resp:I.o.resp,unit:I.o.unit,alpha:0.05,dmrt:true};R=null;C={...C0}}}
 function renderRBD(){
- $('#ws').innerHTML=`<div class="mhead"><span class="ab" style="width:46px;height:40px">RBD</span><div><h1>Randomized Block Design</h1></div></div>
+ $('#ws').innerHTML=`<div class="mhead"><span class="ab" style="width:46px;height:40px">${DES_INFO[DES].ab}</span><div><h1>${DES_INFO[DES].n}</h1></div></div>
  <div class="col"><section class="pane" id="left"></section><section class="pane" id="opts"></section><section class="pane" id="right"></section></div>`;
  drawLeft();drawOpts();drawRight();}
 function drawLeft(){const L=$('#left');
- L.innerHTML=`<h2>Data <span>${D.t.length} treatments × ${D.r} replications</span></h2>
+ L.innerHTML=`<h2>Data <span>${D.t.length} treatments ${DES==='crd'?`· ${D.y.flat().filter(v=>v!=null).length} observations`:`× ${D.r} replications`}</span></h2>
  <div class="tools"><button class="b" id="smp">Load sample data</button><button class="b" id="clr">Clear</button><button class="b" id="addT">+ Treatment</button><button class="b" id="addR">+ Replication</button><label class="b" style="cursor:pointer">Upload CSV<input type="file" id="csv" accept=".csv,text/csv" hidden></label></div>
  <div class="gridwrap"><table class="grid" id="grid"><thead><tr><th>#</th><th>Treatment</th>${Array.from({length:D.r},(_,j)=>`<th>R${j+1}</th>`).join('')}</tr></thead><tbody>${D.t.map((t,i)=>`<tr><td>${i+1}</td><td><input data-i="${i}" data-j="t" value="${esc(t)}" aria-label="Treatment ${i+1} name" style="text-align:left"></td>${Array.from({length:D.r},(_,j)=>`<td><input inputmode="decimal" data-i="${i}" data-j="${j}" value="${D.y[i][j]??''}" aria-label="Treatment ${i+1} replication ${j+1}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
  <div class="msg" id="msg"></div>`;
@@ -294,11 +308,13 @@ function drawLeft(){const L=$('#left');
   g.addEventListener('paste',e=>{const x=e.target;if(!x.dataset)return;const txt=(e.clipboardData||window.clipboardData).getData('text');if(!/[\t\n]/.test(txt))return;e.preventDefault();
    const rows=txt.replace(/\r/g,'').split('\n').filter(r=>r.trim()!=='').map(r=>r.split('\t'));const i0=+x.dataset.i,c0=x.dataset.j==='t'?-1:+x.dataset.j;
    rows.forEach((r,a)=>{const i=i0+a;while(D.t.length<=i){D.t.push('T'+(D.t.length+1));D.y.push(Array(D.r).fill(null))}r.forEach((v,b)=>{const c=c0+b;if(c===-1)D.t[i]=v.trim();else if(c>=0){while(D.r<=c){D.r++;D.y.forEach(rr=>rr.push(null))}const n=v.trim();D.y[i][c]=n===''?null:+n}})});drawLeft();toast('Pasted '+rows.length+' rows')});
-  $('#smp').onclick=()=>{D={t:[...SAMPLE.t],r:4,y:SAMPLE.y.map(r=>[...r])};drawLeft();toast('Sample data loaded')};
+  $('#smp').onclick=()=>{const S=DES_INFO[DES].smp;D={t:[...S.t],r:S.r,y:S.y.map(r=>[...r])};drawLeft();toast('Sample data loaded')};
   $('#clr').onclick=()=>{D={t:['T1','T2','T3'],r:3,y:[[null,null,null],[null,null,null],[null,null,null]]};R=null;drawLeft();drawRight()};
   $('#addT').onclick=()=>{D.t.push('T'+(D.t.length+1));D.y.push(Array(D.r).fill(null));drawLeft()};
   $('#addR').onclick=()=>{D.r++;D.y.forEach(r=>r.push(null));drawLeft()};
-  $('#csv').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const rows=t.replace(/\r/g,'').split('\n').filter(Boolean).map(r=>r.split(/[,;\t]/));if(rows.length&&rows[0].slice(1).some(v=>v.trim()!==''&&!isFinite(+v)))rows.shift();
+  $('#csv').onchange=e=>{const f=e.target.files[0];if(!f)return;e.target.value='';f.text().then(t=>{const rows=t.replace(/\r/g,'').split('\n').filter(r=>r.trim()!=='').map(r=>r.split(/[,;\t]/));if(rows.length&&rows[0].slice(1).some(v=>v.trim()!==''&&!isFinite(+v)))rows.shift();
+    if(DES==='crd'&&rows.every(r=>r.filter(v=>v.trim()!=='').length<=2)&&new Set(rows.map(r=>r[0].trim())).size<rows.length){const tn=[],grp={};rows.forEach(r=>{const k=r[0].trim(),v=(r[1]||'').trim();if(!grp[k]){grp[k]=[];tn.push(k)}if(v!==''&&isFinite(+v))grp[k].push(+v)});
+     const rr=Math.max(...tn.map(k=>grp[k].length));D={t:tn,r:rr,y:tn.map(k=>Array.from({length:rr},(_,j)=>grp[k][j]??null))};drawLeft();toast('Loaded '+tn.length+' treatments');return}
     D={t:rows.map(r=>r[0].trim()),r:Math.max(...rows.map(r=>r.length-1)),y:[]};D.y=rows.map(r=>Array.from({length:D.r},(_,j)=>{const v=(r[j+1]||'').trim();return v===''?null:+v}));drawLeft();toast('Loaded '+rows.length+' treatments')})};
 }
 function drawOpts(){const P=$('#opts');
@@ -315,6 +331,7 @@ function drawOpts(){const P=$('#opts');
 function err(t){const m=$('#msg');m.style.display='block';m.textContent=t;$('#left').scrollIntoView({behavior:'smooth',block:'start'})}
 function run(){
  const t=D.t.length,r=D.r,Y=D.y;
+ if(DES==='crd')return runCRD();
  if(t<2||r<2){err('Enter at least 2 treatments and 2 replications.');return false}
  for(let i=0;i<t;i++)for(let j=0;j<r;j++)if(Y[i][j]==null||!isFinite(Y[i][j])){err(`Missing or non-numeric value: ${D.t[i]||'T'+(i+1)}, R${j+1}. RBD needs a complete table.`);return false}
  const N=t*r,G=Y.flat().reduce((a,b)=>a+b,0),CF=G*G/N;
@@ -332,6 +349,21 @@ function run(){
   groups.forEach((g,k)=>{for(let q=g[0];q<=g[1];q++)letters[order[q]]+=String.fromCharCode(97+k)})}
  R={t,r,N,G,CF,SST,SSt,SSr,SSe,dft,dfr,dfe,MSt,MSr,MSe,Ft,Fr,pt,pr,Fc,Fcr,means,gm,SEm,SEd,CD,CV,order,letters,a,sig:Ft>Fc};
  drawRight();return true}
+function runCRD(){const t=D.t.length,Y=D.y;
+ if(t<2){err('Enter at least 2 treatments.');return false}
+ for(let i=0;i<t;i++)for(let j=0;j<D.r;j++){const v=Y[i][j];if(v!=null&&!isFinite(v)){err(`Non-numeric value: ${D.t[i]||'T'+(i+1)}, R${j+1}.`);return false}}
+ const obs=Y.map(row=>row.filter(v=>v!=null)),ri=obs.map(o=>o.length);
+ const e0=ri.findIndex(n=>n<1);if(e0>=0){err(`${D.t[e0]||'T'+(e0+1)} has no values. Each treatment needs at least one observation.`);return false}
+ const N=ri.reduce((a,b)=>a+b,0),dfe=N-t;if(dfe<1){err('Too few observations: CRD needs more observations than treatments.');return false}
+ const all=obs.flat(),G=all.reduce((a,b)=>a+b,0),CF=G*G/N,TT=obs.map(o=>o.reduce((a,b)=>a+b,0));
+ const SST=all.reduce((a,b)=>a+b*b,0)-CF,SSt=TT.reduce((a,x,i)=>a+x*x/ri[i],0)-CF,SSe=SST-SSt,dft=t-1,MSt=SSt/dft,MSe=SSe/dfe;
+ if(!(MSe>0)){err('Error variance is zero; check that the data are not all identical.');return false}
+ const unequal=new Set(ri).size>1,rh=unequal?t/ri.reduce((a,n)=>a+1/n,0):ri[0];
+ const Ft=MSt/MSe,pt=1-jStat.centralF.cdf(Ft,dft,dfe),a=O.alpha,Fc=jStat.centralF.inv(1-a,dft,dfe);
+ const means=TT.map((x,i)=>x/ri[i]),gm=G/N,SEm=Math.sqrt(MSe/rh),SEd=Math.sqrt(2*MSe/rh),tc=jStat.studentt.inv(1-a/2,dfe),CD=tc*SEd,CV=100*Math.sqrt(MSe)/gm;
+ const dd=dmrtLetters(means,SEm,dfe,a);
+ R={t,r:rh,ri,unequal,N,G,CF,SST,SSt,SSe,dft,dfe,MSt,MSe,Ft,pt,Fc,means,gm,SEm,SEd,CD,CV,order:dd.order,letters:O.dmrt?dd.letters:Array(t).fill(''),a,sig:Ft>Fc,crd:true};
+ drawRight();return true}
 const f=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):'–';
 const fp=p=>p<0.001?'<0.001':p.toFixed(3);
 function drawRight(){const P=$('#right');
@@ -347,31 +379,31 @@ function drawRight(){const P=$('#right');
  <div class="verdict" style="${R.sig?'':'background:#fef6e7'}"><i style="${R.sig?'':'background:var(--gold)'}">${R.sig?'✓':'–'}</i><div><b>${R.sig?`Treatments differ significantly (p ${R.pt<0.001?'< 0.001':'= '+fp(R.pt)})`:`No significant difference between treatments (p = ${fp(R.pt)})`}</b><span>${R.sig?`Best: ${nm(best)}, ${f(R.means[best])}${u}`:''}</span></div></div>
  <div class="stats"><div><small>Grand mean</small><b>${f(R.gm)}</b></div><div><small>CD (${R.a*100}%)</small><b>${R.sig?f(R.CD):'NS'}</b></div><div><small>SEm ±</small><b>${f(R.SEm,3)}</b></div><div><small>CV %</small><b>${f(R.CV,2)}</b></div></div>
  <h3>Treatment means<button class="b" data-copy="means">Copy table</button></h3>
- <div class="scroll"><table class="out" id="t_means"><thead><tr><th>Rank</th><th>Treatment</th><th>Mean${u?' ('+esc(O.unit)+')':''}</th>${O.dmrt?'<th style="text-align:center">DMRT</th>':''}</tr></thead><tbody>${R.order.map((i,k)=>`<tr><td>${k+1}</td><td>${nm(i)}</td><td>${f(R.means[i])}</td>${O.dmrt?`<td class="let">${R.letters[i]}</td>`:''}</tr>`).join('')}</tbody></table></div>
+ <div class="scroll"><table class="out" id="t_means"><thead><tr><th>Rank</th><th>Treatment</th><th>Mean${u?' ('+esc(O.unit)+')':''}</th>${R.unequal?'<th>n</th>':''}${O.dmrt?'<th style="text-align:center">DMRT</th>':''}</tr></thead><tbody>${R.order.map((i,k)=>`<tr><td>${k+1}</td><td>${nm(i)}</td><td>${f(R.means[i])}</td>${R.unequal?`<td>${R.ri[i]}</td>`:''}${O.dmrt?`<td class="let">${R.letters[i]}</td>`:''}</tr>`).join('')}</tbody></table></div>
  ${O.dmrt?`<p style="font-size:12.5px;color:var(--muted);margin-top:6px">Means sharing a letter do not differ significantly at ${R.a*100}% by DMRT.</p>`:''}
  <h3>Graph<button class="b" id="gpng">Download PNG</button><button class="b" id="gsvg" style="margin-left:0">SVG</button></h3>
  <div id="chartbox" class="chartbox" role="img" aria-label="Bar chart of treatment means"></div>
  ${chartControls()}
  <h3>ANOVA table<button class="b" data-copy="anova">Copy table</button></h3>
  <div class="scroll"><table class="out" id="t_anova"><thead><tr><th>Source</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>p</th><th>F crit (${R.a*100}%)</th></tr></thead><tbody>
- <tr><td>Replications</td><td>${R.dfr}</td><td>${f(R.SSr,4)}</td><td>${f(R.MSr,4)}</td><td>${f(R.Fr)}</td><td>${fp(R.pr)}</td><td>${f(R.Fcr)}</td></tr>
+ ${R.crd?'':`<tr><td>Replications</td><td>${R.dfr}</td><td>${f(R.SSr,4)}</td><td>${f(R.MSr,4)}</td><td>${f(R.Fr)}</td><td>${fp(R.pr)}</td><td>${f(R.Fcr)}</td></tr>`}
  <tr><td>Treatments</td><td>${R.dft}</td><td>${f(R.SSt,4)}</td><td>${f(R.MSt,4)}</td><td><b>${f(R.Ft)}${R.pt<0.01?'**':R.pt<0.05?'*':''}</b></td><td>${fp(R.pt)}</td><td>${f(R.Fc)}</td></tr>
  <tr><td>Error</td><td>${R.dfe}</td><td>${f(R.SSe,4)}</td><td>${f(R.MSe,4)}</td><td></td><td></td><td></td></tr>
  <tr class="tot"><td>Total</td><td>${R.N-1}</td><td>${f(R.SST,4)}</td><td></td><td></td><td></td><td></td></tr></tbody></table></div>
- <p style="font-size:12.5px;color:var(--muted);margin-top:6px">** significant at 1%, * at 5%. SEd = ${f(R.SEd,3)}; t (${R.dfe} df) = ${f(jStat.studentt.inv(1-R.a/2,R.dfe),3)}.</p>
+ <p style="font-size:12.5px;color:var(--muted);margin-top:6px">** significant at 1%, * at 5%. SEd = ${f(R.SEd,3)}; t (${R.dfe} df) = ${f(jStat.studentt.inv(1-R.a/2,R.dfe),3)}.${R.unequal?` Replications are unequal; SEm, SEd, CD and DMRT use the harmonic mean r = ${f(R.r,2)}.`:''}</p>
  <h3>Interpretation</h3><p class="interp">${interp}</p>
  <h3>How to report<button class="b" data-copy="report">Copy</button></h3><p class="report" id="t_report">${rep}</p>
  <div class="exp"><button class="b g" id="dlcsv">Download results (CSV)</button><button class="b" id="prt">Print / save as PDF</button><button class="b" data-s3="1">Edit data</button></div>
  <h3>Cite</h3><div class="cite">
   <p><b>Software</b><span id="c_apa">${CITE.apa}</span></p>
-  <p><b>Methods text</b><span id="c_txt">Data were analysed as a randomized block design using the RBD module of TE Lab v${CITE.ver} (Jagadeshwaran, 2026).${O.dmrt?` Treatment means were compared by Duncan's multiple range test at the ${R.a*100}% level.`:''}</span></p>
+  <p><b>Methods text</b><span id="c_txt">Data were analysed as a ${R.crd?'completely randomized design using the CRD':'randomized block design using the RBD'} module of TE Lab v${CITE.ver} (Jagadeshwaran, 2026).${O.dmrt?` Treatment means were compared by Duncan's multiple range test at the ${R.a*100}% level.`:''}</span></p>
   <div class="exp" style="border:0;margin:0;padding:0"><button class="b" data-cc="c_apa">Copy APA</button><button class="b" data-cc="c_txt">Copy methods text</button><button class="b" id="c_bib">Copy BibTeX</button><button class="b" id="c_ris">Download RIS</button></div></div></div>`;
  drawChart();bindChart();
  P.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copy(b.dataset.copy));
  P.querySelectorAll('[data-cc]').forEach(b=>b.onclick=()=>copyText($('#'+b.dataset.cc).textContent));
- $('#c_bib').onclick=()=>copyText(CITE.bib);$('#c_ris').onclick=()=>saveFile('te-lab-rbd-citation.ris',CITE.ris);
+ $('#c_bib').onclick=()=>copyText(CITE.bib);$('#c_ris').onclick=()=>saveFile('te-lab-'+DES+'-citation.ris',CITE.ris);
  $('#dlcsv').onclick=dl;$('#prt').onclick=()=>{try{print()}catch(e){toast('Printing is not available in this preview')}};P.querySelector('[data-s3]').onclick=()=>$('#left').scrollIntoView({behavior:'smooth',block:'start'});}
-const C={title:'',xlab:'Treatment',ylab:'',color:'#2563eb',other:'#93b4f8',hl:true,labels:'both',vdec:'2',ydec:'auto',ticks:true,err:'none',sort:'mean',grid:true,h:320,fs:12,ymax:''};
+const C0={title:'',xlab:'Treatment',ylab:'',color:'#2563eb',other:'#93b4f8',hl:true,labels:'both',vdec:'2',ydec:'auto',ticks:true,err:'none',sort:'mean',grid:true,h:320,fs:12,ymax:''};let C={...C0};
 function chartSVG(W){const H=+C.h||320,fs=+C.fs||12,n=R.t,ttl=C.title.trim(),pt=(ttl?fs*2.4:12)+fs*1.6,pl=fs*4.6,pb=fs*4.2,pr=12;
  const ord=C.sort==='mean'?R.order:R.means.map((m,i)=>i);const e=C.err==='sem'?R.SEm:C.err==='cd'?R.CD/2:0;
  const top=Math.max(...R.means)+e;let mx=+C.ymax>0?+C.ymax:top*1.12;const st=niceStep(mx/5);mx=Math.ceil(mx/st)*st;
@@ -419,7 +451,7 @@ function bindChart(){const box=document.querySelector('.gedit');if(!box)return;
  const upd=e=>{const el=e.target,k=el.dataset.c;if(!k)return;const v=el.type==='checkbox'?el.checked:el.value;if(C[k]===v)return;C[k]=v;dep();drawChart()};
  box.addEventListener('input',upd);box.addEventListener('change',upd);dep();
  $('#gpng').onclick=pngOut;$('#gsvg').onclick=()=>saveFile(fname('svg'),chartSVG(1000));}
-function fname(ext){return (O.resp||'chart').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-rbd.'+ext}
+function fname(ext){return (O.resp||'chart').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+DES+'.'+ext}
 function pngOut(){const W=1000,svg=chartSVG(W),H=+C.h||320,sc=3,img=new Image();
  img.onload=()=>{const c=document.createElement('canvas');c.width=W*sc;c.height=H*sc;const x=c.getContext('2d');x.scale(sc,sc);x.drawImage(img,0,0,W,H);c.toBlob(b=>b?saveFile(fname('png'),b):toast('Could not create the image'),'image/png')};
  img.onerror=()=>toast('Could not create the image');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);}
@@ -433,6 +465,207 @@ function copy(k){const txt=k==='means'?tableText('#t_means'):k==='anova'?tableTe
 function dl(){const csv=['Treatment means',tableText('#t_means'),'','ANOVA',tableText('#t_anova')].join('\n').replace(/\t/g,',');saveFile(fname('csv'),csv)}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800)}
 addEventListener('resize',()=>{if(R)drawChart()});
+/* ---------- Factorial RBD module ---------- */
+const FSAMPLE={a:{n:'Nitrogen',lv:['N0','N60','N120']},b:{n:'Variety',lv:['CO 51','ADT 45']},r:3,
+ y:[[4.0,4.4,3.8],[3.9,4.2,3.6],[5.3,5.8,5.0],[4.9,5.2,4.5],[6.1,6.7,5.8],[5.2,5.6,4.8]]};
+const fsClone=s=>({a:{n:s.a.n,lv:[...s.a.lv]},b:{n:s.b.n,lv:[...s.b.lv]},r:s.r,y:s.y.map(r=>[...r])});
+let FD=fsClone(FSAMPLE),FO={resp:'Grain yield',unit:'t/ha',alpha:0.05,dmrt:true},FR=null;
+const FC={type:'bars',x:'A',title:'',xlab:'',ylab:'',pal:'blue',labels:'both',vdec:'2',ydec:'auto',err:'none',legend:'top',ticks:true,grid:true,h:340,fs:12,ymax:''};
+const FPAL={blue:['#1e3a8a','#93c5fd','#3b82f6','#dbeafe','#1d4ed8','#bfdbfe'],green:['#14532d','#86efac','#22c55e','#dcfce7','#15803d','#bbf7d0'],grey:['#1f2937','#d1d5db','#6b7280','#f3f4f6','#374151','#e5e7eb'],mixed:['#2563eb','#d97706','#059669','#dc2626','#7c3aed','#0891b2']};
+function dmrtLetters(means,se,dfe,a){const t=means.length,order=means.map((m,i)=>i).sort((x,y)=>means[y]-means[x]),L=Array(t).fill('');
+ const Rp=p=>jStat.tukey.inv(Math.pow(1-a,p-1),p,dfe)*se;const groups=[];let lastEnd=-1;
+ for(let i=0;i<t;i++){let j=i;while(j+1<t&&means[order[i]]-means[order[j+1]]<=Rp(j+2-i))j++;if(j>lastEnd){groups.push([i,j]);lastEnd=j}}
+ groups.forEach((g,k)=>{for(let q=g[0];q<=g[1];q++)L[order[q]]+=String.fromCharCode(97+k)});return {letters:L,order}}
+function fLab(i){const nb=FD.b.lv.length;return FD.a.lv[Math.floor(i/nb)]+' × '+FD.b.lv[i%nb]}
+function renderFAC(){
+ $('#ws').innerHTML=`<div class="mhead"><span class="ab" style="width:46px;height:40px">FAC</span><div><h1>Factorial RBD</h1></div></div>
+ <div class="col"><section class="pane" id="fL"></section><section class="pane" id="fO"></section><section class="pane" id="right"></section></div>`;
+ fDrawData();fDrawOpts();fDrawRes();}
+function fSetLevels(which,txt){const old=fsClone(FD),lv=txt.split(',').map(s=>s.trim()).filter(Boolean);if(lv.length<1)return;
+ FD[which].lv=[...new Set(lv)];const map={};old.a.lv.forEach((a,i)=>old.b.lv.forEach((b,j)=>{map[a+'|'+b]=old.y[i*old.b.lv.length+j]}));
+ FD.y=[];FD.a.lv.forEach(a=>FD.b.lv.forEach(b=>FD.y.push(map[a+'|'+b]?[...map[a+'|'+b]]:Array(FD.r).fill(null))));}
+function fDrawData(){const L=$('#fL'),na=FD.a.lv.length,nb=FD.b.lv.length;
+ L.innerHTML=`<h2>Data <span>${na} × ${nb} combinations × ${FD.r} replications</span></h2>
+ <div class="tools"><button class="b" id="fSmp">Load sample data</button><button class="b" id="fClr">Clear</button><button class="b" id="fAddR">+ Replication</button><label class="b" style="cursor:pointer">Upload CSV / Excel<input type="file" id="fCsv" accept=".csv,.txt,.xlsx,.xls,text/csv" hidden></label></div>
+ <div class="opts fac">
+  <label>Factor A<input type="text" id="fAn" value="${esc(FD.a.n)}"></label><label>Levels of A <small>comma separated</small><input type="text" id="fAl" value="${esc(FD.a.lv.join(', '))}"></label>
+  <label>Factor B<input type="text" id="fBn" value="${esc(FD.b.n)}"></label><label>Levels of B <small>comma separated</small><input type="text" id="fBl" value="${esc(FD.b.lv.join(', '))}"></label></div>
+ <div class="gridwrap"><table class="grid" id="fGrid"><thead><tr><th>#</th><th>${esc(FD.a.n)}</th><th>${esc(FD.b.n)}</th>${Array.from({length:FD.r},(_,j)=>`<th>R${j+1}</th>`).join('')}</tr></thead><tbody>${FD.y.map((row,i)=>`<tr><td>${i+1}</td><td class="lv">${esc(FD.a.lv[Math.floor(i/nb)])}</td><td class="lv">${esc(FD.b.lv[i%nb])}</td>${row.map((v,j)=>`<td><input inputmode="decimal" data-i="${i}" data-j="${j}" value="${v??''}" aria-label="${esc(fLab(i))} replication ${j+1}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <div class="msg" id="msg"></div>`;
+ const g=$('#fGrid');
+ g.addEventListener('input',e=>{const x=e.target;if(!x.dataset.i)return;const v=x.value.trim();FD.y[+x.dataset.i][+x.dataset.j]=v===''?null:+v;x.classList.toggle('bad',v!==''&&!isFinite(+v))});
+ g.addEventListener('paste',e=>{const x=e.target;if(!x.dataset||!x.dataset.i)return;const txt=(e.clipboardData||window.clipboardData).getData('text');if(!/[\t\n]/.test(txt))return;e.preventDefault();
+  const rows=txt.replace(/\r/g,'').split('\n').filter(r=>r.trim()!=='').map(r=>r.split('\t'));const i0=+x.dataset.i,c0=+x.dataset.j;let n=0;
+  rows.forEach((r,a)=>{const i=i0+a;if(i>=FD.y.length)return;n++;r.forEach((v,b)=>{const c=c0+b;while(FD.r<=c){FD.r++;FD.y.forEach(rr=>rr.push(null))}const t=v.trim();FD.y[i][c]=t===''?null:+t})});fDrawData();toast('Pasted '+n+' rows')});
+ $('#fSmp').onclick=()=>{FD=fsClone(FSAMPLE);fDrawData();toast('Sample data loaded')};
+ $('#fClr').onclick=()=>{FD={a:{n:'Factor A',lv:['A1','A2']},b:{n:'Factor B',lv:['B1','B2']},r:3,y:Array.from({length:4},()=>Array(3).fill(null))};FR=null;fDrawData();fDrawRes()};
+ $('#fAddR').onclick=()=>{FD.r++;FD.y.forEach(r=>r.push(null));fDrawData()};
+ $('#fAn').onchange=e=>{FD.a.n=e.target.value.trim()||'Factor A';fDrawData()};$('#fBn').onchange=e=>{FD.b.n=e.target.value.trim()||'Factor B';fDrawData()};
+ $('#fAl').onchange=e=>{fSetLevels('a',e.target.value);fDrawData()};$('#fBl').onchange=e=>{fSetLevels('b',e.target.value);fDrawData()};
+ $('#fCsv').onchange=e=>{const fl=e.target.files[0];if(!fl)return;e.target.value='';
+  const done=rows=>{const ok=fLoadRows(rows);if(ok){fDrawData();toast('Loaded '+FD.y.length+' combinations')}else fErr('Could not read the file. Use columns: Factor A, Factor B, R1, R2, … (one row per combination), or Factor A, Factor B, Replication, Value (one row per plot).')};
+  if(/\.xlsx?$/i.test(fl.name)){const go=()=>fl.arrayBuffer().then(b=>{const wb=XLSX.read(b,{type:'array'});done(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}))});
+   if(window.XLSX)go();else{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=go;s.onerror=()=>fErr('Could not load the Excel reader. Save the sheet as CSV and upload that.');document.head.appendChild(s)}}
+  else fl.text().then(t=>{const ln=t.replace(/\r/g,'').split('\n').filter(r=>r.trim()!=='');const d=[',','\t',';'].sort((p,q)=>ln[0].split(q).length-ln[0].split(p).length)[0];done(ln.map(r=>mkSplit(r,d)))})};
+}
+function fLoadRows(rows){rows=rows.map(r=>r.map(v=>String(v??'').trim())).filter(r=>r.some(v=>v!==''));if(rows.length<2)return false;
+ const num=v=>v!==''&&isFinite(+v.replace(/,/g,''));let head=null;if(rows[0].slice(2).some(v=>v!==''&&!num(v)))head=rows.shift();
+ const keys=rows.map(r=>r[0]+'|'+r[1]),rep=keys.length!==new Set(keys).size;const aL=[],bL=[];rows.forEach(r=>{if(!aL.includes(r[0]))aL.push(r[0]);if(!bL.includes(r[1]))bL.push(r[1])});
+ if(rep){const ns=(p,q)=>p.localeCompare(q,undefined,{numeric:true});aL.sort(ns);bL.sort(ns)}
+ if(aL.length<2||bL.length<2)return false;const cell={};let R=0;
+ if(rep){const reps=[];rows.forEach(r=>{if(!reps.includes(r[2]))reps.push(r[2])});R=reps.length;rows.forEach(r=>{const k=r[0]+'|'+r[1];(cell[k]=cell[k]||Array(R).fill(null))[reps.indexOf(r[2])]=num(r[3]||'')?+r[3].replace(/,/g,''):null})}
+ else{R=Math.max(...rows.map(r=>r.length-2));rows.forEach(r=>{cell[r[0]+'|'+r[1]]=Array.from({length:R},(_,j)=>num(r[j+2]||'')?+r[j+2].replace(/,/g,''):null)})}
+ if(R<1)return false;
+ FD={a:{n:head&&head[0]?head[0]:'Factor A',lv:aL},b:{n:head&&head[1]?head[1]:'Factor B',lv:bL},r:R,y:[]};
+ aL.forEach(a=>bL.forEach(b=>FD.y.push(cell[a+'|'+b]||Array(R).fill(null))));return true}
+function fDrawOpts(){const P=$('#fO');
+ P.innerHTML=`<h2>Options</h2><div class="opts orow">
+   <label>Response variable<input type="text" id="fo_resp" value="${esc(FO.resp)}"></label>
+   <label>Unit<input type="text" id="fo_unit" value="${esc(FO.unit)}"></label>
+   <label>Significance level<select id="fo_a"><option value="0.05" ${FO.alpha==0.05?'selected':''}>5%</option><option value="0.01" ${FO.alpha==0.01?'selected':''}>1%</option></select></label>
+   <label class="chk"><input type="checkbox" id="fo_d" ${FO.dmrt?'checked':''}> DMRT grouping</label>
+   <button class="b p runb" id="fRun">Run analysis</button></div>`;
+ const sync=()=>{FO.resp=$('#fo_resp').value||'Response';FO.unit=$('#fo_unit').value;FO.alpha=+$('#fo_a').value;FO.dmrt=$('#fo_d').checked};
+ ['#fo_resp','#fo_unit','#fo_a','#fo_d'].forEach(s=>$(s).addEventListener('change',()=>{sync();if(FR)fRun()}));
+ $('#fRun').onclick=()=>{sync();$('#msg').style.display='none';if(fRun())$('#right').scrollIntoView({behavior:'smooth',block:'start'})};}
+function fErr(t){const m=$('#msg');m.style.display='block';m.textContent=t;$('#fL').scrollIntoView({behavior:'smooth',block:'start'})}
+function fRun(){const a=FD.a.lv.length,b=FD.b.lv.length,r=FD.r,Y=FD.y,al=FO.alpha;
+ if(a<2||b<2){fErr('Each factor needs at least 2 levels.');return false}
+ if(r<2){fErr('Enter at least 2 replications.');return false}
+ for(let i=0;i<Y.length;i++)for(let j=0;j<r;j++)if(Y[i][j]==null||!isFinite(Y[i][j])){fErr(`Missing or non-numeric value: ${fLab(i)}, R${j+1}. Factorial RBD needs a complete table.`);return false}
+ const N=a*b*r,all=Y.flat(),G=all.reduce((s,v)=>s+v,0),CF=G*G/N,sq=x=>x.reduce((s,v)=>s+v*v,0);
+ const T=Y.map(row=>row.reduce((s,v)=>s+v,0)),RT=Array.from({length:r},(_,j)=>Y.reduce((s,row)=>s+row[j],0));
+ const AT=Array.from({length:a},(_,i)=>T.slice(i*b,i*b+b).reduce((s,v)=>s+v,0)),BT=Array.from({length:b},(_,j)=>AT.map((_,i)=>T[i*b+j]).reduce((s,v)=>s+v,0));
+ const SST=sq(all)-CF,SSR=sq(RT)/(a*b)-CF,SSA=sq(AT)/(b*r)-CF,SSB=sq(BT)/(a*r)-CF,SSAB=sq(T)/r-CF-SSA-SSB,SSE=SST-SSR-SSA-SSB-SSAB;
+ const dfE=(a*b-1)*(r-1),MSE=SSE/dfE;if(!(MSE>0)){fErr('Error variance is zero; check that the data are not all identical.');return false}
+ const tc=jStat.studentt.inv(1-al/2,dfE),gm=G/N;
+ const eff=(k,name,lv,tot,n,SS,df)=>{const MS=SS/df,F=MS/MSE,p=1-jStat.centralF.cdf(F,df,dfE),Fc=jStat.centralF.inv(1-al,df,dfE),means=tot.map(x=>x/n),SEm=Math.sqrt(MSE/n),SEd=Math.sqrt(2*MSE/n),
+  d=dmrtLetters(means,SEm,dfE,al);return {k,name,lv,n,SS,df,MS,F,p,Fc,means,SEm,SEd,CD:tc*SEd,sig:F>Fc,letters:d.letters,order:d.order}};
+ const E=[eff('A',FD.a.n,FD.a.lv,AT,b*r,SSA,a-1),eff('B',FD.b.n,FD.b.lv,BT,a*r,SSB,b-1),eff('AB',FD.a.n+' × '+FD.b.n,T.map((_,i)=>fLab(i)),T,r,SSAB,(a-1)*(b-1))];
+ const MSR=SSR/(r-1),FRr=MSR/MSE;
+ FR={a,b,r,N,gm,CV:100*Math.sqrt(MSE)/gm,SST,SSR,MSR,FRr,pR:1-jStat.centralF.cdf(FRr,r-1,dfE),FcR:jStat.centralF.inv(1-al,r-1,dfE),SSE,dfE,MSE,tc,E,al};
+ fDrawRes();return true}
+function fDrawRes(){const P=$('#right');if(!FR){P.innerHTML=`<h2>Results</h2><div class="empty">No results yet</div>`;return}
+ const R=FR,[A,B,AB]=R.E,u=FO.unit?` ${esc(FO.unit)}`:'',pc=p=>p<0.001?'p &lt; 0.001':'p = '+fp(p),pt=p=>p<0.001?'p < 0.001':'p = '+fp(p),resp=esc(FO.resp.toLowerCase());
+ const sigs=R.E.filter(e=>e.sig),star=p=>p<0.01?'**':p<0.05?'*':'';
+ const L=(e,i)=>FO.dmrt?`<sup class="sl">${e.letters[i]}</sup>`:'';
+ const best=AB.sig?AB:sigs[0]||AB,bi=best.order[0];
+ const peers=e=>{const i=e.order[0];return FO.dmrt?e.order.filter(j=>j!==i&&e.letters[j].includes(e.letters[i][0])).map(j=>esc(e.lv[j])):[]};
+ let interp='',rep='';
+ if(AB.sig){const pr=peers(AB);
+  interp=`The ${esc(A.name)} × ${esc(B.name)} interaction was significant (F<sub>${AB.df},${R.dfE}</sub> = ${f(AB.F)}, ${pc(AB.p)}), so the response to ${esc(A.name.toLowerCase())} depended on ${esc(B.name.toLowerCase())}. The highest ${resp} was recorded with <b>${esc(AB.lv[bi])}</b> (${f(AB.means[bi])}${u})${pr.length?`, on par with ${pr.join(', ')} (same DMRT letter)`:FO.dmrt?', significantly higher than all other combinations by DMRT':''}. `;
+  interp+=B.lv.map((bl,j)=>{const col=A.lv.map((_,i)=>R.b*i+j),k=col.reduce((m,c)=>AB.means[c]>AB.means[m]?c:m,col[0]);return `${j?'with':'With'} ${esc(bl)}, ${esc(A.lv[Math.floor(k/R.b)])} gave the highest mean (${f(AB.means[k])}${u})`}).join('; ')+'. ';
+ }else{
+  [A,B].forEach(e=>{const i=e.order[0],w=e.order[e.lv.length-1],pr=peers(e);
+   interp+=e.sig?`${esc(e.name)} had a significant effect on ${resp} (F<sub>${e.df},${R.dfE}</sub> = ${f(e.F)}, ${pc(e.p)}); <b>${esc(e.lv[i])}</b> recorded the highest mean (${f(e.means[i])}${u}), ${f(100*(e.means[i]-e.means[w])/e.means[w],1)}% above ${esc(e.lv[w])}${pr.length?`, and was on par with ${pr.join(', ')}`:''}. `
+   :`${esc(e.name)} had no significant effect (F<sub>${e.df},${R.dfE}</sub> = ${f(e.F)}, ${pc(e.p)}). `});
+  interp+=`The ${esc(A.name)} × ${esc(B.name)} interaction was not significant (${pc(AB.p)}), so the two factors acted independently. `}
+ interp+=`The CV of ${f(R.CV,1)}% ${R.CV<10?'indicates good experimental precision':R.CV<20?'indicates acceptable precision for field trials':'is high; consider checking the data or field variability'}.`;
+ const eff=e=>`${esc(e.name)} (F<sub>${e.df},${R.dfE}</sub> = ${f(e.F)}, ${pc(e.p)}${e.sig?`; CD<sub>${R.al*100}%</sub> = ${f(e.CD)}${u}`:''})`;
+ const sg=R.E.filter(e=>e.sig),ns=R.E.filter(e=>!e.sig);
+ rep=`${sg.length?`${resp.charAt(0).toUpperCase()+resp.slice(1)} was significantly influenced by ${andJoin(sg.map(eff))}`:`None of the effects on ${resp} were significant`}${ns.length&&sg.length?`, while ${andJoin(ns.map(eff))} ${ns.length>1?'were':'was'} not significant`:ns.length&&!sg.length?` (${ns.map(eff).join('; ')})`:''}. The highest mean was ${AB.sig?`for the combination ${esc(AB.lv[bi])}`:sigs.length?`for ${esc(best.lv[bi])}`:`for ${esc(AB.lv[AB.order[0]])}`} (${f(best.means[AB.sig||sigs.length?bi:AB.order[0]])}${u}); CV = ${f(R.CV,1)}%.`;
+ const nb=R.b;
+ P.innerHTML=`<h2>Results <span>${esc(FO.resp)}${FO.unit?' ('+esc(FO.unit)+')':''}</span></h2><div class="res">
+ <div class="verdict" style="${sigs.length?'':'background:#fef6e7'}"><i style="${sigs.length?'':'background:var(--gold)'}">${sigs.length?'✓':'–'}</i><div><b>${sigs.length?'Significant: '+sigs.map(e=>esc(e.name)).join(', '):'No significant effects at '+R.al*100+'%'}</b><span>${sigs.length?`Highest: ${esc(best.lv[bi])}, ${f(best.means[bi])}${u}`:''}</span></div></div>
+ <div class="stats"><div><small>Grand mean</small><b>${f(R.gm)}</b></div><div><small>CV %</small><b>${f(R.CV,2)}</b></div><div><small>Error MS</small><b>${f(R.MSE,4)}</b></div><div><small>Error df</small><b>${R.dfE}</b></div></div>
+ <h3>Table of means<button class="b" data-fc="f_means">Copy table</button></h3>
+ <div class="scroll"><table class="out fmt" id="f_means"><thead><tr><th>${esc(A.name)} \\ ${esc(B.name)}</th>${B.lv.map(x=>`<th>${esc(x)}</th>`).join('')}<th>Mean</th></tr></thead><tbody>
+ ${A.lv.map((al,i)=>`<tr><td>${esc(al)}</td>${B.lv.map((_,j)=>`<td>${f(AB.means[i*nb+j])}${L(AB,i*nb+j)}</td>`).join('')}<td class="mg">${f(A.means[i])}${L(A,i)}</td></tr>`).join('')}
+ <tr class="tot"><td>Mean</td>${B.lv.map((_,j)=>`<td>${f(B.means[j])}${L(B,j)}</td>`).join('')}<td>${f(R.gm)}</td></tr></tbody></table></div>
+ ${FO.dmrt?`<p class="fn">Values sharing a letter do not differ significantly at ${R.al*100}% by DMRT. Letters compare combinations within the table, and row means and column means separately.</p>`:''}
+ <h3>SEm, SEd and CD<button class="b" data-fc="f_cd">Copy table</button></h3>
+ <div class="scroll"><table class="out" id="f_cd"><thead><tr><th>Effect</th><th>SEm ±</th><th>SEd</th><th>CD (${R.al*100}%)</th></tr></thead><tbody>
+ ${R.E.map(e=>`<tr><td>${esc(e.name)}</td><td>${f(e.SEm,3)}</td><td>${f(e.SEd,3)}</td><td>${e.sig?f(e.CD,3):'NS'}</td></tr>`).join('')}</tbody></table></div>
+ <h3>Graph<button class="b" id="fpng">Download PNG</button><button class="b" id="fsvg" style="margin-left:0">SVG</button></h3>
+ <div id="fChart" class="chartbox" role="img" aria-label="Chart of combination means"></div>
+ ${fChartControls()}
+ <h3>ANOVA table<button class="b" data-fc="f_anova">Copy table</button></h3>
+ <div class="scroll"><table class="out" id="f_anova"><thead><tr><th>Source</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>p</th><th>F crit (${R.al*100}%)</th></tr></thead><tbody>
+ <tr><td>Replications</td><td>${R.r-1}</td><td>${f(R.SSR,4)}</td><td>${f(R.MSR,4)}</td><td>${f(R.FRr)}</td><td>${fp(R.pR)}</td><td>${f(R.FcR)}</td></tr>
+ ${R.E.map(e=>`<tr><td>${esc(e.name)}</td><td>${e.df}</td><td>${f(e.SS,4)}</td><td>${f(e.MS,4)}</td><td><b>${f(e.F)}${star(e.p)}</b></td><td>${fp(e.p)}</td><td>${f(e.Fc)}</td></tr>`).join('')}
+ <tr><td>Error</td><td>${R.dfE}</td><td>${f(R.SSE,4)}</td><td>${f(R.MSE,4)}</td><td></td><td></td><td></td></tr>
+ <tr class="tot"><td>Total</td><td>${R.N-1}</td><td>${f(R.SST,4)}</td><td></td><td></td><td></td><td></td></tr></tbody></table></div>
+ <p class="fn">** significant at 1%, * at 5%. t (${R.dfE} df) = ${f(R.tc,3)}.</p>
+ <h3>Interpretation</h3><p class="interp">${interp}</p>
+ <h3>How to report<button class="b" id="fRepC">Copy</button></h3><p class="report" id="f_report">${rep}</p>
+ <div class="exp"><button class="b g" id="fCsvOut">Download results (CSV)</button><button class="b" id="fPrt">Print / save as PDF</button><button class="b" id="fEdit">Edit data</button></div>
+ <h3>Cite</h3><div class="cite">
+  <p><b>Software</b><span id="fc_apa">${CITE.apa}</span></p>
+  <p><b>Methods text</b><span id="fc_txt">Data were analysed as a two-factor factorial experiment (${esc(A.name)} × ${esc(B.name)}) in randomized block design using the Factorial RBD module of TE Lab v${CITE.ver} (Jagadeshwaran, 2026).${FO.dmrt?` Means were compared by Duncan's multiple range test at the ${R.al*100}% level.`:''}</span></p>
+  <div class="exp" style="border:0;margin:0;padding:0"><button class="b" data-cc="fc_apa">Copy APA</button><button class="b" data-cc="fc_txt">Copy methods text</button><button class="b" id="fc_bib">Copy BibTeX</button><button class="b" id="fc_ris">Download RIS</button></div></div></div>`;
+ fDrawChart();fBindChart();
+ P.querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>copyText(tableText('#'+b.dataset.fc)));
+ P.querySelectorAll('[data-cc]').forEach(b=>b.onclick=()=>copyText($('#'+b.dataset.cc).textContent));
+ $('#fRepC').onclick=()=>copyText($('#f_report').textContent);
+ $('#fc_bib').onclick=()=>copyText(CITE.bib);$('#fc_ris').onclick=()=>saveFile('te-lab-factorial-citation.ris',CITE.ris);
+ $('#fCsvOut').onclick=()=>saveFile(fFname('csv'),['Table of means',tableText('#f_means'),'','SEm SEd CD',tableText('#f_cd'),'','ANOVA',tableText('#f_anova')].join('\n').replace(/\t/g,','));
+ $('#fPrt').onclick=()=>{try{print()}catch(e){toast('Printing is not available in this preview')}};$('#fEdit').onclick=()=>$('#fL').scrollIntoView({behavior:'smooth',block:'start'});}
+function andJoin(x){return x.length>1?x.slice(0,-1).join(', ')+' and '+x[x.length-1]:x[0]||''}
+function fFname(ext){return (FO.resp||'chart').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-factorial.'+ext}
+function fChartControls(){const C=FC;return `<details class="gedit"><summary>Edit graph</summary><div class="gform">
+ <label>Graph<select data-f="type"><option value="bars">Grouped bars</option><option value="lines">Interaction lines</option></select></label>
+ <label>Factor on x-axis<select data-f="x"><option value="A">${esc(FD.a.n)}</option><option value="B">${esc(FD.b.n)}</option></select></label>
+ <label>Colours<select data-f="pal"><option value="blue">Blues</option><option value="green">Greens</option><option value="grey">Greys</option><option value="mixed">Mixed</option></select></label>
+ <label>Legend<select data-f="legend"><option value="top">Top</option><option value="right">Right</option><option value="bottom">Bottom</option><option value="none">None</option></select></label>
+ <label>Title<input type="text" data-f="title" value="${esc(C.title)}"></label>
+ <label>X-axis label<input type="text" data-f="xlab" value="${esc(C.xlab)}" placeholder="Factor name"></label>
+ <label>Y-axis label<input type="text" data-f="ylab" value="${esc(C.ylab)}" placeholder="${esc(FO.resp+(FO.unit?' ('+FO.unit+')':''))}"></label>
+ <label>Error bars<select data-f="err"><option value="none">None</option><option value="sem">± SEm</option><option value="cd">± CD/2</option></select></label>
+ <label>Data labels<select data-f="labels"><option value="both">Values + letters</option><option value="values">Values only</option><option value="letters">Letters only</option><option value="none">None</option></select></label>
+ <label>Data label decimals<select data-f="vdec"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+ <label>Y-axis decimals<select data-f="ydec"><option value="auto">Auto</option><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+ <label>Y-axis maximum<input type="number" step="any" data-f="ymax" value="${esc(C.ymax)}" placeholder="Auto"></label>
+ <label>Height (px)<input type="number" min="200" max="900" step="20" data-f="h" value="${C.h}"></label>
+ <label>Font size<input type="number" min="8" max="24" data-f="fs" value="${C.fs}"></label>
+ <div class="gchk"><label class="chk"><input type="checkbox" data-f="grid" ${C.grid?'checked':''}> Gridlines</label>
+ <label class="chk"><input type="checkbox" data-f="ticks" ${C.ticks?'checked':''}> Tick marks</label></div>
+ </div></details>`}
+function fBindChart(){const box=document.querySelector('.gedit');if(!box)return;
+ box.querySelectorAll('select[data-f]').forEach(el=>el.value=FC[el.dataset.f]);
+ const dep=()=>{box.querySelectorAll('[data-f=labels] option').forEach(op=>{op.disabled=!FO.dmrt&&(op.value==='letters'||op.value==='both')});
+  if(!FO.dmrt&&(FC.labels==='letters'||FC.labels==='both')){FC.labels='values';box.querySelector('[data-f=labels]').value='values'}};
+ const upd=e=>{const el=e.target,k=el.dataset.f;if(!k)return;const v=el.type==='checkbox'?el.checked:el.value;if(FC[k]===v)return;FC[k]=v;dep();fDrawChart()};
+ box.addEventListener('input',upd);box.addEventListener('change',upd);dep();
+ $('#fpng').onclick=()=>{const W=1000,svg=fSVG(W),H=+FC.h||340,sc=3,img=new Image();
+  img.onload=()=>{const c=document.createElement('canvas');c.width=W*sc;c.height=H*sc;const x=c.getContext('2d');x.scale(sc,sc);x.drawImage(img,0,0,W,H);c.toBlob(b=>b?saveFile(fFname('png'),b):toast('Could not create the image'),'image/png')};
+  img.onerror=()=>toast('Could not create the image');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)};
+ $('#fsvg').onclick=()=>saveFile(fFname('svg'),fSVG(1000));}
+function fDrawChart(){const b=$('#fChart');if(b)b.innerHTML=fSVG(Math.max(320,b.clientWidth||640))}
+function fSVG(W){const C=FC,R=FR,AB=R.E[2],fs=+C.fs||12,H=+C.h||340,xA=C.x==='A',X=xA?FD.a.lv:FD.b.lv,S=xA?FD.b.lv:FD.a.lv,nb=R.b;
+ const idx=(xi,si)=>xA?xi*nb+si:si*nb+xi,pal=FPAL[C.pal]||FPAL.blue,col=k=>pal[k%pal.length];
+ const leg=C.legend==='right'&&W<560?'bottom':C.legend,ttl=C.title.trim(),lh=fs*1.7;
+ const legW=leg==='right'?Math.min(W*.3,fs*2.4+Math.max(...S.map(s=>s.length))*fs*.56):0;
+ let legRows=1;if(leg==='top'||leg==='bottom'){let xx=0;S.forEach(s=>{const w=fs*2.4+s.length*fs*.56;if(xx+w>W-fs*6){legRows++;xx=0}xx+=w})}
+ const pt=(ttl?fs*2.6:12)+(leg==='top'?legRows*lh+4:0)+fs*1.4,pl=fs*4.6,pr=12+legW,pb=fs*4.2+(leg==='bottom'?legRows*lh:0);
+ const e=C.err==='sem'?AB.SEm:C.err==='cd'?AB.CD/2:0,top=Math.max(...AB.means)+e;let mx=+C.ymax>0?+C.ymax:top*(W<560?1.22:1.15);const st=niceStep(mx/5);mx=Math.ceil(mx/st)*st;
+ const yb=H-pb,y=v=>pt+(yb-pt)*(1-v/mx),x0=pl,x1=W-pr,gw=(x1-x0)/X.length;
+ let g=`<rect width="${W}" height="${H}" fill="#fff"/>`;
+ if(ttl)g+=`<text x="${W/2}" y="${fs*1.8}" font-size="${fs*1.35}" font-weight="700" text-anchor="middle" fill="#13233b">${esc(ttl)}</text>`;
+ const yd=C.ydec==='auto'?Math.max(0,-Math.floor(Math.log10(st)+1e-9)):+C.ydec,tk=C.ticks?5:0;
+ for(let q=0;q*st<=mx+1e-9;q++){const v=q*st;g+=(C.grid&&v>0?`<line x1="${x0}" x2="${x1}" y1="${y(v)}" y2="${y(v)}" stroke="#e5ebf3"/>`:'')+(tk?`<line x1="${x0-tk}" x2="${x0}" y1="${y(v)}" y2="${y(v)}" stroke="#13233b"/>`:'')+`<text x="${x0-6-tk}" y="${y(v)+fs*.35}" font-size="${fs*.92}" text-anchor="end" fill="#5b6b82">${v.toFixed(yd)}</text>`}
+ g+=`<line x1="${x0}" x2="${x1}" y1="${yb}" y2="${yb}" stroke="#13233b"/><line x1="${x0}" x2="${x0}" y1="${pt}" y2="${yb}" stroke="#13233b"/>`;
+ const lab=i=>[(C.labels==='both'||C.labels==='values')?AB.means[i].toFixed(+C.vdec):'',(C.labels==='both'||C.labels==='letters')&&FO.dmrt?AB.letters[i]:''].filter(Boolean).join(' ');
+ const ebar=(cx,m,w)=>e?`<path d="M${cx} ${y(Math.max(0,m-e))}V${y(m+e)}M${cx-w} ${y(m+e)}h${2*w}M${cx-w} ${y(Math.max(0,m-e))}h${2*w}" stroke="#13233b" stroke-width="1.2" fill="none"/>`:'';
+ if(C.type==='bars'){const bw=gw*.78/S.length;
+  X.forEach((_,xi)=>{const gx=x0+xi*gw+gw*.11;S.forEach((_,si)=>{const i=idx(xi,si),m=AB.means[i],bx=gx+si*bw,cx=bx+bw/2;
+   g+=`<rect x="${bx+bw*.06}" y="${y(m)}" width="${bw*.88}" height="${yb-y(m)}" fill="${col(si)}"/>`+ebar(cx,m,Math.min(6,bw*.2));
+   const t=lab(i);if(t){const fz=Math.min(fs,Math.max(fs*.7,bw*.42)),pp=t.split(' ');
+    if(pp.length>1&&t.length*fz*.56>bw*.95)g+=`<text x="${cx}" y="${y(m+e)-5-fz*1.05}" font-size="${fz}" font-weight="700" text-anchor="middle" fill="#0f2744">${esc(pp[0])}<tspan x="${cx}" dy="${fz*1.05}">${esc(pp[1])}</tspan></text>`;
+    else g+=`<text x="${cx}" y="${y(m+e)-5}" font-size="${fz}" font-weight="700" text-anchor="middle" fill="#0f2744">${esc(t)}</text>`}})})}
+ else{const cx=xi=>x0+xi*gw+gw/2;
+  S.forEach((_,si)=>{const pts=X.map((_,xi)=>[cx(xi),y(AB.means[idx(xi,si)])]);g+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${col(si)}" stroke-width="2.4"/>`;
+   X.forEach((_,xi)=>{const i=idx(xi,si),m=AB.means[i];g+=ebar(cx(xi),m,5)+`<circle cx="${cx(xi)}" cy="${y(m)}" r="${fs*.36}" fill="${col(si)}" stroke="#fff" stroke-width="1.5"/>`;
+    const t=lab(i);if(t)g+=`<text x="${cx(xi)+fs*.6}" y="${y(m)-fs*.5}" font-size="${fs*.9}" font-weight="700" fill="${/^#(d|e|f|b|9|8)/.test(col(si))?'#0f2744':col(si)}">${esc(t)}</text>`})})}
+ X.forEach((lv,xi)=>{const cx=x0+xi*gw+gw/2;if(tk)g+=`<line x1="${cx}" x2="${cx}" y1="${yb}" y2="${yb+tk}" stroke="#13233b"/>`;g+=`<text x="${cx}" y="${yb+fs*1.4+tk}" font-size="${fs*.95}" text-anchor="middle" fill="#13233b">${esc(lv.slice(0,16))}</text>`});
+ const xl=C.xlab.trim()||(xA?FD.a.n:FD.b.n),yl=C.ylab.trim()||(FO.resp+(FO.unit?` (${FO.unit})`:''));
+ g+=`<text x="${x0+(x1-x0)/2}" y="${yb+fs*3.1+tk}" font-size="${fs}" font-weight="600" text-anchor="middle" fill="#13233b">${esc(xl)}</text>`;
+ g+=`<text transform="translate(${fs*1.2} ${pt+(yb-pt)/2}) rotate(-90)" font-size="${fs}" font-weight="600" text-anchor="middle" fill="#13233b">${esc(yl)}</text>`;
+ if(leg!=='none'){const sw=it=>C.type==='bars'?`<rect width="${fs*1.1}" height="${fs*.8}" fill="${it}" rx="2"/>`:`<line x1="0" x2="${fs*1.4}" y1="${fs*.4}" y2="${fs*.4}" stroke="${it}" stroke-width="2.4"/><circle cx="${fs*.7}" cy="${fs*.4}" r="${fs*.3}" fill="${it}"/>`;
+  if(leg==='right')S.forEach((s,k)=>{const yy=pt+k*lh;g+=`<g transform="translate(${x1+14} ${yy})">${sw(col(k))}</g><text x="${x1+18+fs*1.6}" y="${yy+fs*.75}" font-size="${fs*.88}" fill="#13233b">${esc(s)}</text>`});
+  else{let xx=x0,yy=leg==='top'?(ttl?fs*2.6:12):H-legRows*lh+fs*.1;S.forEach((s,k)=>{const w=fs*2.4+s.length*fs*.56;if(xx+w>x1){xx=x0;yy+=lh}g+=`<g transform="translate(${xx} ${yy})">${sw(col(k))}</g><text x="${xx+fs*1.7}" y="${yy+fs*.75}" font-size="${fs*.88}" fill="#13233b">${esc(s)}</text>`;xx+=w})}}
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Arial, Helvetica, sans-serif">${g}</svg>`}
+addEventListener('resize',()=>{if(FR&&$('#fChart'))fDrawChart()});
+
 /* Markov solvers (from the original Markov Chain Trade Analyser) */
 function mkBuildXY(entities, shareByYear, years) {
   var X = [], Y = [];
@@ -1064,8 +1297,10 @@ function mkSVG(W){const C=MK.C,R=MK.res,r=R.per[MK.view],E=R.ent,n=E.length,K=MK
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Arial, Helvetica, sans-serif">${g}</svg>`}
 
 if(location.hash==='#rbd')open('rbd');
+else if(location.hash==='#crd')open('crd');
+else if(location.hash==='#fact')open('fact');
 else if(location.hash==='#markov')open('markov');
-else{const q=new URLSearchParams(location.search).get('q');if(q){if(/anova|rbd|block|dmrt/i.test(q))open('rbd');else if(/markov|transition/i.test(q))open('markov');else{find.value=q;find.focus();renderPal()}}}
+else{const q=new URLSearchParams(location.search).get('q');if(q){if(/factorial|interaction/i.test(q))open('fact');else if(/crd|completely/i.test(q))open('crd');else if(/anova|rbd|block|dmrt/i.test(q))open('rbd');else if(/markov|transition/i.test(q))open('markov');else{find.value=q;find.focus();renderPal()}}}
 }
 </script>
 </body>
