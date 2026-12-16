@@ -21,6 +21,9 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.25285357"
     description: "TE Lab version 1.2.0"
+  - type: doi
+    value: "10.5281/zenodo.25300126"
+    description: "TE Lab version 1.3.0"
 date-released: "2026-12-16"
 license: CC-BY-NC-ND-4.0
 url: "https://www.techeconomist.in/analytical-tools.html"
