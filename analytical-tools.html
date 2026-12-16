@@ -215,6 +215,13 @@ table.out{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeri
 .xmenu button:disabled{color:#a5b0c0;cursor:default}
 .xmenu kbd{font:inherit;font-size:12px;color:var(--muted)}
 .xmenu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.wt td input.tx{text-align:left}
+.grid .hin{width:100%;min-width:90px;border:0;background:transparent;padding:8px;font-weight:700;color:var(--navy);text-align:center;font-size:12.5px}
+.wt th{min-width:90px}.wt th:first-child{min-width:0}
+#rcGrid th{white-space:normal;line-height:1.25;min-width:110px}
+.out th.c{text-align:center}
+#rc_t2 td,#lg_me td:last-child{white-space:nowrap}
+.lgx{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:8px}
 sup.sl{font-weight:800;color:var(--blue);font-size:11px;margin-left:2px}
 @media(max-width:760px){.fac{grid-template-columns:1fr 1fr}}
 </style>
@@ -240,14 +247,13 @@ const TASKS=[
    {id:'fact',ab:'FAC',n:'Factorial RBD',e:'Two factors, interaction, CD · DMRT',s:'new'}]},
  {k:'trade',c:'#0f766e',t:'Analyse trade',d:'Markets, competitiveness, policy',m:[
    {id:'markov',ab:'MC',n:'Markov chain analysis',e:'Export markets, cropping pattern',s:'new'},
-   {id:'rca',ab:'RCA',n:'Revealed Comparative Advantage',e:'Balassa index, heatmap',s:'soon'},
+   {id:'rca',ab:'RCA',n:'Revealed comparative advantage',e:'Balassa index, RSCA, heatmap',s:'new'},
    {id:'pam',ab:'PAM',n:'Policy Analysis Matrix',e:'DRC, NPC, EPC',s:'soon'}]},
  {k:'growth',c:'#b45309',t:'Measure growth & instability',d:'Area, production, yield, prices',m:[
-   {id:'cagr',ab:'GL',n:'Compound growth rate',e:'Log-linear CAGR',s:'soon'},
-   {id:'cdvi',ab:'CDV',n:'Instability index',e:'Cuddy-Della Valle',s:'soon'},
+   {id:'growth',ab:'GI',n:'Growth and instability',e:'CAGR · Cuddy-Della Valle index',s:'new'},
    {id:'pf',ab:'PF',n:'Price forecasting',e:'Time-series models',s:'soon'}]},
  {k:'econ',c:'#7c3aed',t:'Explain behaviour',d:'Household and farm-level models',m:[
-   {id:'logit',ab:'LDV',n:'Logit / Probit',e:'Adoption and choice models',s:'soon'},
+   {id:'logit',ab:'LDV',n:'Logit / Probit',e:'Adoption models, marginal effects',s:'new'},
    {id:'tobit',ab:'TOB',n:'Tobit',e:'Censored outcomes',s:'soon'}]},
  {k:'impact',c:'#15803d',t:'Assess impact',d:'Projects, schemes, sustainability',m:[
    {id:'watdimp',ab:'WD',n:'WatDIMP',e:'Watershed double difference',s:'live',url:'watdimp.html'},
@@ -292,6 +298,7 @@ function open(id){find.value='';pal.classList.remove('open');find.blur();const m
  $('#crumb').innerHTML=`<span>›</span><span>${esc(m.task)}</span><span>›</span><b>${esc(m.n)}</b>`;
  if(id==='rbd'||id==='crd'){useDesign(id);renderRBD();show('ws');try{location.hash=id}catch(e){}return}
  if(id==='fact'){renderFAC();show('ws');try{location.hash='fact'}catch(e){}return}
+ const R2={growth:renderGR,rca:renderRCA,logit:renderLG};if(R2[id]){R2[id]();show('ws');try{location.hash=id}catch(e){}return}
  if(id==='markov'){renderMK();show('ws');try{location.hash='markov'}catch(e){}return}
  if(m.url){if(m.url.startsWith('http'))window.open(m.url,'_blank','noopener');else location.href=m.url;return}
  $('#ws').innerHTML=`<div class="soonbox"><span class="ab ${m.s==='soon'?'s':''}" style="margin:0 auto 12px;width:46px;height:40px">${m.ab}</span><h1>${esc(m.n)}</h1><p>${m.s==='live'?'':'Coming soon'}</p>${m.url?`<a class="b p" href="${m.url}"${m.url.startsWith('http')?' target="_blank" rel="noopener"':''}>Open</a> `:''}<button class="b" onclick="document.getElementById('goHome').click()">Back</button></div>`;show('ws');}
@@ -421,7 +428,7 @@ function chartSVG(W){const H=+C.h||320,fs=+C.fs||12,n=R.t,ttl=C.title.trim(),pt=
  const y=v=>pt+(H-pt-pb)*(1-v/mx),bw=(W-pl-pr)/n,ylab=C.ylab.trim()||(O.resp+(O.unit?` (${O.unit})`:''));
  let g=`<rect width="${W}" height="${H}" fill="#fff"/>`;
  if(ttl)g+=`<text x="${W/2}" y="${fs*1.8}" font-size="${fs*1.35}" font-weight="700" text-anchor="middle" fill="#13233b">${esc(ttl)}</text>`;
- const yd=C.ydec==='auto'?Math.max(0,-Math.floor(Math.log10(st)+1e-9)):+C.ydec,tk=C.ticks?5:0;
+ const yd=C.ydec==='auto'?stepDec(st):+C.ydec,tk=C.ticks?5:0;
  for(let q=0;q*st<=mx+1e-9;q++){const v=q*st;g+=(C.grid&&v>0?`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#e5ebf3"/>`:'')+(tk?`<line x1="${pl-tk}" x2="${pl}" y1="${y(v)}" y2="${y(v)}" stroke="#13233b"/>`:'')+`<text x="${pl-6-tk}" y="${y(v)+fs*.35}" font-size="${fs*.92}" text-anchor="end" fill="#5b6b82">${v.toFixed(yd)}</text>`}
  g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(0)}" y2="${y(0)}" stroke="#13233b"/><line x1="${pl}" x2="${pl}" y1="${pt}" y2="${y(0)}" stroke="#13233b"/>`;
  ord.forEach((i,k)=>{const x=pl+k*bw+bw*.18,w=bw*.64,m=R.means[i],best=C.hl&&R.sig&&i===R.order[0];
@@ -571,6 +578,372 @@ const XA={
   delRows:a=>{MK.yr=MK.yr.filter((_,i)=>!a.includes(i));MK.V=MK.V.filter((_,i)=>!a.includes(i));mkDrawData()},
   insCol:j=>{MK.ent.splice(j,0,mkK().ent+' '+(MK.ent.length+1));MK.V.forEach(r=>r.splice(j,0,null));mkDrawData()},
   delCols:a=>{MK.ent=MK.ent.filter((_,j)=>!a.includes(j));MK.V=MK.V.map(r=>r.filter((_,j)=>!a.includes(j)));mkDrawData()}}};
+
+/* ---------- shared: data pane, numbers, graph engine, cite ---------- */
+const wn=v=>{if(v==null)return null;const t=String(v).trim().replace(/,/g,'');return t===''?null:(isFinite(+t)?+t:NaN)};
+const stars=p=>p<0.01?'***':p<0.05?'**':p<0.1?'*':'';
+const pTxt=p=>p<0.001?'p &lt; 0.001':'p = '+fp(p);
+function readTable(fl,done,fail){if(/\.xlsx?$/i.test(fl.name)){const go=()=>fl.arrayBuffer().then(b=>{const wb=XLSX.read(b,{type:'array'});done(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}))}).catch(fail);
+  if(window.XLSX)go();else{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=go;s.onerror=()=>fail('Could not load the Excel reader. Save the sheet as CSV and upload that.');document.head.appendChild(s)}}
+ else fl.text().then(t=>{const ln=t.replace(/\r/g,'').split('\n').filter(r=>r.trim()!=='');if(!ln.length)return fail();const d=[',','\t',';'].sort((p,q)=>ln[0].split(q).length-ln[0].split(p).length)[0];done(ln.map(r=>mkSplit(r,d)))}).catch(fail)}
+/* W = {h:[names], v:[[strings]]}; cfg = {id,row,rows,col,cols,addCol,headEdit,isText(j),dim(W),tools,sample(),clear(),load(rows)->bool|string,newCol(W),onDraw(P)} */
+function wtPane(P,W,cfg){const isT=j=>cfg.isText?cfg.isText(j):false;
+ P.innerHTML=`<h2>Data <span>${cfg.dim(W)}</span></h2>
+ <div class="tools">${cfg.tools||''}<button class="b" data-w="smp">Load sample data</button><button class="b" data-w="clr">Clear</button><button class="b" data-w="addR">+ ${cfg.row}</button>${cfg.addCol?`<button class="b" data-w="addC">+ ${cfg.col}</button>`:''}<label class="b" style="cursor:pointer">Upload CSV / Excel<input type="file" data-w="file" accept=".csv,.txt,.xlsx,.xls,text/csv" hidden></label></div>
+ ${cfg.extra?cfg.extra(W):''}
+ <div class="gridwrap" style="max-height:460px"><table class="grid wt" id="${cfg.id}"><thead><tr><th>#</th>${W.h.map((h,j)=>cfg.headEdit?`<th style="padding:0"><input data-h="${j}" value="${esc(h)}" aria-label="Column ${j+1} name" class="hin"></th>`:`<th>${esc(h)}</th>`).join('')}</tr></thead>
+ <tbody>${W.v.map((r,i)=>`<tr><td>${i+1}</td>${W.h.map((_,j)=>{const v=r[j]??'',bad=!isT(j)&&v!==''&&!isFinite(+String(v).replace(/,/g,''));return `<td><input ${isT(j)?'class="tx"':'inputmode="decimal"'+(bad?' class="bad"':'')} data-i="${i}" data-j="${j}" value="${esc(v)}" aria-label="${esc(W.h[j])}, row ${i+1}"></td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+ <div class="msg" id="msg"></div>`;
+ const re=()=>wtPane(P,W,cfg),g=P.querySelector('table');
+ g.addEventListener('input',e=>{const x=e.target;if(x.dataset.h!=null){W.h[+x.dataset.h]=x.value;cfg.onHead&&cfg.onHead();return}if(x.dataset.i==null)return;const j=+x.dataset.j;W.v[+x.dataset.i][j]=x.value;if(!isT(j))x.classList.toggle('bad',x.value.trim()!==''&&!isFinite(+x.value.trim().replace(/,/g,'')))});
+ g.addEventListener('paste',e=>{const x=e.target;if(!x.dataset||x.dataset.i==null)return;const txt=(e.clipboardData||window.clipboardData).getData('text');if(!/[\t\n]/.test(txt.replace(/\r?\n$/,'')))return;e.preventDefault();
+  let rows=txt.replace(/\r/g,'').replace(/\n+$/,'').split('\n').map(r=>r.split('\t'));const i0=+x.dataset.i,c0=+x.dataset.j;
+  if(i0===0&&rows.length>1&&rows[0].some((v,b)=>!isT(c0+b)&&v.trim()!==''&&!isFinite(+v.trim().replace(/,/g,'')))){const hd=rows.shift();if(cfg.headEdit)hd.forEach((v,b)=>{const c=c0+b;if(c<W.h.length)W.h[c]=v.trim();else if(cfg.addCol){W.h.push(v.trim());W.v.forEach(r=>r.push(''))}})}
+  rows.forEach((r,a)=>{const i=i0+a;while(W.v.length<=i)W.v.push(Array(W.h.length).fill(''));r.forEach((v,b)=>{const c=c0+b;if(c>=W.h.length){if(!cfg.addCol)return;W.h.push(cfg.newCol(W));W.v.forEach(rr=>rr.push(''))}W.v[i][c]=v.trim()})});
+  re();toast('Pasted '+rows.length+' rows')});
+ P.querySelector('[data-w=smp]').onclick=()=>{cfg.sample();re();toast('Sample data loaded')};
+ P.querySelector('[data-w=clr]').onclick=()=>{cfg.clear();re()};
+ P.querySelector('[data-w=addR]').onclick=()=>{W.v.push(Array(W.h.length).fill(''));re()};
+ const ac=P.querySelector('[data-w=addC]');if(ac)ac.onclick=()=>{W.h.push(cfg.newCol(W));W.v.forEach(r=>r.push(''));re()};
+ P.querySelector('[data-w=file]').onchange=e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;
+  const fail=m=>wtErr(typeof m==='string'?m:'Could not read the file.');
+  readTable(fl,rows=>{rows=rows.map(r=>r.map(v=>String(v??'').trim())).filter(r=>r.some(v=>v!==''));const ok=cfg.load(rows);if(ok===true){re();toast('Loaded '+W.v.length+' rows')}else fail(ok)},fail)};
+ cfg.onDraw&&cfg.onDraw(P);
+ xgrid(g,{key:()=>cfg.id,row:cfg.row.toLowerCase(),rows:cfg.rows,colN:cfg.addCol?cfg.col.toLowerCase():null,colNs:cfg.cols,col:c=>cfg.addCol&&c>=(cfg.fixed||0)?c:-1,nCols:()=>W.h.length-(cfg.fixed||0),
+  snap:()=>JSON.stringify([W.h,W.v]),load:s=>{const o=JSON.parse(s);W.h=o[0];W.v=o[1];re()},
+  insRow:i=>{W.v.splice(i,0,Array(W.h.length).fill(''));re()},delRows:a=>{W.v=W.v.filter((_,i)=>!a.includes(i));re()},
+  insCol:j=>{W.h.splice(j,0,cfg.newCol(W));W.v.forEach(r=>r.splice(j,0,''));re()},delCols:a=>{W.h=W.h.filter((_,j)=>!a.includes(j));W.v=W.v.map(r=>r.filter((_,j)=>!a.includes(j)));re()}})}
+function wtErr(t){const m=$('#msg');if(!m)return;m.style.display='block';m.textContent=t;m.closest('.pane').scrollIntoView({behavior:'smooth',block:'start'})}
+function wtHead(rows,isNumCol){if(!rows.length)return null;const r0=rows[0];return r0.some((v,j)=>isNumCol(j)&&v!==''&&!isFinite(+v.replace(/,/g,'')))?rows.shift():null}
+/* graph engine */
+const GPAL={blue:['#1e3a8a','#3b82f6','#93c5fd','#0f766e','#d97706','#7c3aed','#dc2626','#0891b2'],mixed:['#2563eb','#d97706','#059669','#dc2626','#7c3aed','#0891b2','#be185d','#4b5563'],green:['#14532d','#22c55e','#86efac','#15803d','#4ade80','#166534','#bbf7d0','#16a34a'],grey:['#1f2937','#6b7280','#d1d5db','#374151','#9ca3af','#4b5563','#e5e7eb','#111827']};
+function xChart(o){const W=o.W,H=+o.h||340,fs=+o.fs||12,ttl=(o.title||'').trim(),S=o.series.filter(s=>s.vals.some(v=>v!=null&&isFinite(v))),n=o.cats.length,pal=GPAL[o.pal]||GPAL.blue;
+ S.forEach((s,k)=>{if(!s.col)s.col=pal[k%pal.length]});
+ const leg=o.legend==='right'&&W<560?'bottom':o.legend,lh=fs*1.7,LI=S.length>1&&leg!=='none'?S:[];
+ const legW=leg==='right'&&LI.length?Math.min(W*.32,fs*2.6+Math.max(...LI.map(s=>s.name.length))*fs*.56):0;
+ let rowsL=0;if(LI.length&&(leg==='top'||leg==='bottom')){rowsL=1;let xx=0;LI.forEach(s=>{const w=fs*2.6+s.name.length*fs*.56;if(xx+w>W-fs*6){rowsL++;xx=0}xx+=w})}
+ const maxL=Math.max(...o.cats.map(c=>String(c).length)),slot0=(W-fs*5-12-legW)/Math.max(1,n),rot=maxL*fs*.55>slot0*.95,xlh=rot?Math.min(maxL,18)*fs*.42+fs:fs*1.4;
+ const pt=(ttl?fs*2.6:12)+(leg==='top'?rowsL*lh+4:0)+fs*.8,pl=fs*4.8,pr=14+legW,pb=xlh+fs*2.8+(leg==='bottom'?rowsL*lh:0);
+ let lo=Infinity,hi=-Infinity;S.forEach(s=>s.vals.forEach((v,i)=>{if(v==null||!isFinite(v))return;lo=Math.min(lo,v,s.lo&&s.lo[i]!=null?s.lo[i]:v);hi=Math.max(hi,v,s.hi&&s.hi[i]!=null?s.hi[i]:v)}));
+ (o.ref||[]).forEach(r=>{lo=Math.min(lo,r.y);hi=Math.max(hi,r.y)});if(!isFinite(lo)){lo=0;hi=1}
+ if(S.some(s=>s.type==='bar')||o.zero){lo=Math.min(lo,0);hi=Math.max(hi,0)}
+ const span0=(hi-lo)||Math.abs(hi)||1;if(o.labels!=='off')hi+=span0*.1;if(lo<0)lo-=span0*.06;
+ if(o.ymin!==''&&o.ymin!=null&&isFinite(+o.ymin))lo=+o.ymin;if(o.ymax!==''&&o.ymax!=null&&isFinite(+o.ymax)&&+o.ymax>lo)hi=+o.ymax;
+ const st=niceStep((hi-lo)/5);lo=Math.floor(lo/st+1e-9)*st;hi=Math.ceil(hi/st-1e-9)*st;if(hi<=lo)hi=lo+st;
+ const x0=pl,x1=W-pr,yb=H-pb,y=v=>pt+(yb-pt)*(hi-v)/(hi-lo),slot=(x1-x0)/Math.max(1,n),cx=i=>x0+slot*(i+.5),yd=o.ydec==='auto'||o.ydec==null?stepDec(st):+o.ydec,tk=o.ticks?5:0,vd=+o.vdec||0;
+ let g=`<rect width="${W}" height="${H}" fill="#fff"/>`;
+ if(ttl)g+=`<text x="${W/2}" y="${fs*1.8}" font-size="${fs*1.35}" font-weight="700" text-anchor="middle" fill="#13233b">${esc(ttl)}</text>`;
+ for(let q=0,v=lo;v<=hi+st*1e-6;q++,v=lo+q*st){g+=(o.grid&&Math.abs(v-lo)>st*1e-6?`<line x1="${x0}" x2="${x1}" y1="${y(v)}" y2="${y(v)}" stroke="#e5ebf3"/>`:'')+(tk?`<line x1="${x0-tk}" x2="${x0}" y1="${y(v)}" y2="${y(v)}" stroke="#13233b"/>`:'')+`<text x="${x0-6-tk}" y="${y(v)+fs*.35}" font-size="${fs*.92}" text-anchor="end" fill="#5b6b82">${(Math.abs(v)<st*1e-6?0:v).toFixed(yd)}</text>`}
+ const zy=lo<0&&hi>0?y(0):yb;
+ g+=`<line x1="${x0}" x2="${x0}" y1="${pt}" y2="${yb}" stroke="#13233b"/><line x1="${x0}" x2="${x1}" y1="${yb}" y2="${yb}" stroke="#13233b"/>`;if(zy!==yb)g+=`<line x1="${x0}" x2="${x1}" y1="${zy}" y2="${zy}" stroke="#13233b" stroke-width=".8"/>`;
+ const bars=S.filter(s=>s.type==='bar'),bw=slot*.78/Math.max(1,bars.length);
+ bars.forEach((s,k)=>s.vals.forEach((v,i)=>{if(v==null||!isFinite(v))return;const bx=x0+slot*i+slot*.11+k*bw,c=bx+bw/2,top=Math.min(y(v),zy),h=Math.abs(y(v)-zy);
+  g+=`<rect x="${bx+bw*.06}" y="${top}" width="${bw*.88}" height="${h}" fill="${s.col}"/>`;
+  let ly=v>=0?y(v):y(v)+fs;if(s.lo&&s.hi&&s.lo[i]!=null){const w=Math.min(6,bw*.22);g+=`<path d="M${c} ${y(s.lo[i])}V${y(s.hi[i])}M${c-w} ${y(s.hi[i])}h${2*w}M${c-w} ${y(s.lo[i])}h${2*w}" stroke="#13233b" stroke-width="1.2" fill="none"/>`;ly=v>=0?y(s.hi[i]):y(s.lo[i])+fs}
+  if(o.labels!=='off'){const t=(s.lab?s.lab[i]:v.toFixed(vd)),fz=Math.min(fs,Math.max(fs*.65,bw*.4));g+=`<text x="${c}" y="${v>=0?ly-5:ly+3}" font-size="${fz}" font-weight="700" text-anchor="middle" fill="#0f2744">${esc(t)}</text>`}}));
+ S.filter(s=>s.type!=='bar'&&s.type!=='dot').forEach(s=>{let d='',pen=false;s.vals.forEach((v,i)=>{if(v==null||!isFinite(v)){pen=false;return}d+=(pen?'L':'M')+cx(i)+' '+y(v);pen=true});
+  g+=`<path d="${d}" fill="none" stroke="${s.col}" stroke-width="${s.thin?1.6:2.4}"${s.dash?' stroke-dasharray="6 4"':''}/>`;
+  if(!s.noDots)s.vals.forEach((v,i)=>{if(v==null||!isFinite(v))return;g+=`<circle cx="${cx(i)}" cy="${y(v)}" r="${fs*.3}" fill="${s.col}" stroke="#fff" stroke-width="1.2"/>`;
+   if(o.labels!=='off'&&s.showLab)g+=`<text x="${cx(i)}" y="${y(v)-fs*.6}" font-size="${fs*.82}" font-weight="700" text-anchor="middle" fill="#0f2744">${esc(s.lab?s.lab[i]:v.toFixed(vd))}</text>`})});
+ S.filter(s=>s.type==='dot').forEach(s=>s.vals.forEach((v,i)=>{if(v==null||!isFinite(v))return;const c=cx(i);if(s.lo&&s.hi&&s.lo[i]!=null)g+=`<path d="M${c} ${y(s.lo[i])}V${y(s.hi[i])}M${c-6} ${y(s.hi[i])}h12M${c-6} ${y(s.lo[i])}h12" stroke="${s.col}" stroke-width="1.6" fill="none"/>`;
+  g+=`<circle cx="${c}" cy="${y(v)}" r="${fs*.42}" fill="${s.col}" stroke="#fff" stroke-width="1.4"/>`;if(o.labels!=='off')g+=`<text x="${c+fs*.7}" y="${y(v)+fs*.35}" font-size="${fs*.85}" font-weight="700" fill="#0f2744">${esc(s.lab?s.lab[i]:v.toFixed(vd))}</text>`}));
+ (o.ref||[]).forEach(r=>{if(r.y<lo||r.y>hi)return;g+=`<line x1="${x0}" x2="${x1}" y1="${y(r.y)}" y2="${y(r.y)}" stroke="${r.col||'#dc2626'}" stroke-dasharray="6 4" stroke-width="1.4"/>`+(r.label?`<text x="${x1-4}" y="${y(r.y)-5}" font-size="${fs*.85}" text-anchor="end" fill="${r.col||'#dc2626'}">${esc(r.label)}</text>`:'')});
+ const every=Math.max(1,Math.ceil(n/Math.max(1,Math.floor((x1-x0)/(rot?fs*1.3:fs*.6*Math.max(4,maxL))))));
+ o.cats.forEach((c,i)=>{if(i%every&&i!==n-1)return;if(tk)g+=`<line x1="${cx(i)}" x2="${cx(i)}" y1="${yb}" y2="${yb+tk}" stroke="#13233b"/>`;const lb=esc(String(c).slice(0,18));
+  g+=rot?`<text transform="translate(${cx(i)+fs*.3} ${yb+tk+fs*.9}) rotate(-40)" font-size="${fs*.9}" text-anchor="end" fill="#13233b">${lb}</text>`:`<text x="${cx(i)}" y="${yb+fs*1.35+tk}" font-size="${fs*.92}" text-anchor="middle" fill="#13233b">${lb}</text>`});
+ if(o.xlab)g+=`<text x="${x0+(x1-x0)/2}" y="${yb+tk+xlh+fs*1.5}" font-size="${fs}" font-weight="600" text-anchor="middle" fill="#13233b">${esc(o.xlab)}</text>`;
+ if(o.ylab)g+=`<text transform="translate(${fs*1.2} ${pt+(yb-pt)/2}) rotate(-90)" font-size="${fs}" font-weight="600" text-anchor="middle" fill="#13233b">${esc(o.ylab)}</text>`;
+ if(LI.length){const sw=s=>s.type==='bar'?`<rect width="${fs*1.1}" height="${fs*.8}" fill="${s.col}" rx="2"/>`:`<line x1="0" x2="${fs*1.5}" y1="${fs*.4}" y2="${fs*.4}" stroke="${s.col}" stroke-width="2.4"${s.dash?' stroke-dasharray="5 3"':''}/>`;
+  if(leg==='right')LI.forEach((s,k)=>{const yy=pt+k*lh;g+=`<g transform="translate(${x1+14} ${yy})">${sw(s)}</g><text x="${x1+18+fs*1.6}" y="${yy+fs*.75}" font-size="${fs*.88}" fill="#13233b">${esc(s.name)}</text>`});
+  else{let xx=x0,yy=leg==='top'?(ttl?fs*2.6:12):H-rowsL*lh+fs*.1;LI.forEach(s=>{const w=fs*2.6+s.name.length*fs*.56;if(xx+w>x1){xx=x0;yy+=lh}g+=`<g transform="translate(${xx} ${yy})">${sw(s)}</g><text x="${xx+fs*1.8}" y="${yy+fs*.75}" font-size="${fs*.88}" fill="#13233b">${esc(s.name)}</text>`;xx+=w})}}
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Arial, Helvetica, sans-serif">${g}</svg>`}
+const G0={title:'',xlab:'',ylab:'',pal:'blue',legend:'top',labels:'on',vdec:'2',ydec:'auto',ymin:'',ymax:'',h:340,fs:12,grid:true,ticks:true};
+const opt=(v,a)=>a.map(x=>Array.isArray(x)?`<option value="${x[0]}">${esc(x[1])}</option>`:`<option>${x}</option>`).join('');
+function gHTML(px,C,extra,ph){return `<h3>Graph<button class="b" id="${px}png">Download PNG</button><button class="b" id="${px}svg" style="margin-left:0">SVG</button></h3>
+ <div id="${px}Chart" class="chartbox" role="img" aria-label="Chart"></div>
+ <details class="gedit"><summary>Edit graph</summary><div class="gform">${extra||''}
+ <label>Title<input type="text" data-g="title" value="${esc(C.title)}"></label>
+ <label>X-axis label<input type="text" data-g="xlab" value="${esc(C.xlab)}" placeholder="${esc(ph&&ph.x||'')}"></label>
+ <label>Y-axis label<input type="text" data-g="ylab" value="${esc(C.ylab)}" placeholder="${esc(ph&&ph.y||'')}"></label>
+ <label>Colours<select data-g="pal">${opt(0,[['blue','Blues'],['mixed','Mixed'],['green','Greens'],['grey','Greys']])}</select></label>
+ <label>Legend<select data-g="legend">${opt(0,[['top','Top'],['right','Right'],['bottom','Bottom'],['none','None']])}</select></label>
+ <label>Data labels<select data-g="labels">${opt(0,[['on','Show'],['off','Hide']])}</select></label>
+ <label>Data label decimals<select data-g="vdec">${opt(0,['0','1','2','3'])}</select></label>
+ <label>Y-axis decimals<select data-g="ydec">${opt(0,[['auto','Auto'],'0','1','2','3'])}</select></label>
+ <label>Y-axis minimum<input type="number" step="any" data-g="ymin" value="${esc(C.ymin)}" placeholder="Auto"></label>
+ <label>Y-axis maximum<input type="number" step="any" data-g="ymax" value="${esc(C.ymax)}" placeholder="Auto"></label>
+ <label>Height (px)<input type="number" min="200" max="900" step="20" data-g="h" value="${C.h}"></label>
+ <label>Font size<input type="number" min="8" max="24" data-g="fs" value="${C.fs}"></label>
+ <div class="gchk"><label class="chk"><input type="checkbox" data-g="grid" ${C.grid?'checked':''}> Gridlines</label><label class="chk"><input type="checkbox" data-g="ticks" ${C.ticks?'checked':''}> Tick marks</label></div>
+ </div></details>`}
+function gWire(px,C,svg,base,dep){const box=$('#'+px+'Chart'),ed=box&&box.nextElementSibling;if(!box)return;const draw=()=>{box.innerHTML=svg(Math.max(320,box.clientWidth||640))};
+ ed.querySelectorAll('select[data-g]').forEach(el=>{if(C[el.dataset.g]!=null)el.value=C[el.dataset.g]});
+ const d=()=>{if(dep)dep(ed)};const upd=e=>{const el=e.target,k=el.dataset.g;if(!k)return;const v=el.type==='checkbox'?el.checked:el.value;if(C[k]===v)return;C[k]=v;d();draw()};
+ ed.addEventListener('input',upd);ed.addEventListener('change',upd);d();draw();
+ $('#'+px+'svg').onclick=()=>saveFile(base()+'.svg',svg(1000));
+ $('#'+px+'png').onclick=()=>{const Wd=1000,s=svg(Wd),Hd=+C.h||340,sc=3,img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=Wd*sc;c.height=Hd*sc;const x=c.getContext('2d');x.scale(sc,sc);x.drawImage(img,0,0,Wd,Hd);c.toBlob(b=>b?saveFile(base()+'.png',b):toast('Could not create the image'),'image/png')};img.onerror=()=>toast('Could not create the image');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)};
+ GDRAW[px]=draw}
+const GDRAW={};addEventListener('resize',()=>{for(const k in GDRAW)if($('#'+k+'Chart'))GDRAW[k]()});
+function citeHTML(px,methods){return `<h3>Cite</h3><div class="cite"><p><b>Software</b><span id="${px}apa">${CITE.apa}</span></p><p><b>Methods text</b><span id="${px}mt">${methods}</span></p>
+ <div class="exp" style="border:0;margin:0;padding:0"><button class="b" data-cc="${px}apa">Copy APA</button><button class="b" data-cc="${px}mt">Copy methods text</button><button class="b" data-bib>Copy BibTeX</button><button class="b" data-ris="${({gr:'growth',rc:'rca',lg:'logit'})[px]||px}">Download RIS</button></div></div>`}
+function resWire(P,csv){P.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>copyText(tableText('#'+b.dataset.ct)));P.querySelectorAll('[data-cc]').forEach(b=>b.onclick=()=>copyText($('#'+b.dataset.cc).textContent));
+ P.querySelectorAll('[data-bib]').forEach(b=>b.onclick=()=>copyText(CITE.bib));P.querySelectorAll('[data-ris]').forEach(b=>b.onclick=()=>saveFile('te-lab-'+b.dataset.ris+'-citation.ris',CITE.ris));
+ const c=P.querySelector('[data-csv]');if(c)c.onclick=csv;const pr=P.querySelector('[data-prt]');if(pr)pr.onclick=()=>{try{print()}catch(e){toast('Printing is not available in this preview')}};
+ const ed=P.querySelector('[data-edit]');if(ed)ed.onclick=()=>$('#'+ed.dataset.edit).scrollIntoView({behavior:'smooth',block:'start'})}
+const csvOf=parts=>parts.map(([t,id])=>t+'\n'+tableText('#'+id)).join('\n\n').replace(/\t/g,',');
+const slug=s=>(s||'chart').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function olsT(x,yv){const n=x.length,mx=x.reduce((a,b)=>a+b,0)/n,my=yv.reduce((a,b)=>a+b,0)/n;let sxx=0,sxy=0,syy=0;for(let i=0;i<n;i++){sxx+=(x[i]-mx)**2;sxy+=(x[i]-mx)*(yv[i]-my);syy+=(yv[i]-my)**2}
+ const b=sxy/sxx,a=my-b*mx,sse=Math.max(0,syy-b*sxy),df=n-2,s2=df>0?sse/df:NaN,se=Math.sqrt(s2/sxx),t=b/se,p=df>0?2*(1-jStat.studentt.cdf(Math.abs(t),df)):NaN,r2=syy>0?1-sse/syy:0,ar2=df>0?1-(1-r2)*(n-1)/df:NaN,sea=Math.sqrt(s2*(1/n+mx*mx/sxx));
+ return {n,a,b,se,sea,t,p,r2,ar2,df}}
+function invS(M){const n=M.length,A=M.map((r,i)=>{const e=Array(n).fill(0);e[i]=1;return [...r,...e]});const sc=Math.max(...M.map((r,i)=>Math.abs(r[i])))||1;
+ for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];const pv=A[c][c];if(Math.abs(pv)<1e-11*sc)return null;
+  for(let k=0;k<2*n;k++)A[c][k]/=pv;for(let r=0;r<n;r++)if(r!==c){const q=A[r][c];if(q)for(let k=0;k<2*n;k++)A[r][k]-=q*A[c][k]}}return A.map(r=>r.slice(n))}
+function stepDec(st){let d=0;while(d<6&&Math.abs(Math.round(st*10**d)-st*10**d)>1e-6*10**d)d++;return d}
+/* ---------- Growth and instability module ---------- */
+const GSMP=[["2001-02","44.00","81.45","1.851"],["2002-03","44.46","89.59","2.015"],["2003-04","43.96","90.14","2.050"],["2004-05","43.41","89.75","2.067"],["2005-06","44.03","84.31","1.915"],["2006-07","43.56","92.77","2.130"],["2007-08","44.87","99.64","2.221"],["2008-09","46.44","106.11","2.285"],["2009-10","44.51","97.17","2.183"],["2010-11","44.50","103.76","2.332"],["2011-12","45.90","107.15","2.335"],["2012-13","45.79","110.50","2.413"],["2013-14","45.55","121.54","2.668"],["2014-15","44.42","112.92","2.542"],["2015-16","45.49","122.48","2.693"],["2016-17","46.36","132.82","2.865"],["2017-18","44.08","122.27","2.774"],["2018-19","45.14","130.98","2.902"],["2019-20","43.53","130.81","3.005"],["2020-21","44.27","136.29","3.078"],["2021-22","43.69","130.93","2.997"],["2022-23","45.57","147.85","3.244"]];
+let GW={h:['Year','Area','Production','Yield'],v:GSMP.map(r=>[...r])},GOp={alpha:0.05,cdvi:'log',per:null},GRs=null,GV=0;
+const GCf={...G0,type:'cagr',ser:0,h:340};
+function grYears(){return GW.v.map(r=>mkIsYear(r[0])?mkYearVal(r[0]):(isFinite(+r[0])&&String(r[0]).trim()!==''?+r[0]:null))}
+function grDefPer(){const ys=grYears().filter(y=>y!=null).sort((a,b)=>a-b);if(!ys.length)return [{l:'Overall',a:'',b:''}];const a=ys[0],b=ys[ys.length-1];
+ if(ys.length<16)return [{l:'Overall',a,b}];const m=ys[Math.floor(ys.length/2)-1];return [{l:'Period I',a,b:m},{l:'Period II',a:m+1,b},{l:'Overall',a,b}]}
+const GCFG={id:'grGrid',row:'Year',rows:'years',col:'Series',cols:'series',addCol:true,headEdit:true,fixed:1,isText:j=>j===0,
+ dim:W=>`${W.v.length} years × ${W.h.length-1} series`,newCol:W=>'Series '+W.h.length,
+ sample:()=>{GW.h=['Year','Area','Production','Yield'];GW.v=GSMP.map(r=>[...r]);GOp.per=null;grDrawOpts()},clear:()=>{GW.h=['Year','Series 1','Series 2'];GW.v=Array.from({length:6},()=>['','','']);GRs=null;GOp.per=null;grDrawOpts();grDrawRes()},
+ onHead:()=>{},
+ load:rows=>{const hd=wtHead(rows,j=>j>0);if(rows.length<3)return 'Need at least 3 years of data.';const nc=Math.max(...rows.map(r=>r.length));if(nc<2)return 'Use the first column for years and one column per series.';
+  GW.h=Array.from({length:nc},(_,j)=>j===0?'Year':(hd&&hd[j]?hd[j]:'Series '+j));GW.v=rows.map(r=>Array.from({length:nc},(_,j)=>r[j]??''));GOp.per=null;grDrawOpts();return true}};
+function renderGR(){$('#ws').innerHTML=`<div class="mhead"><span class="ab" style="width:46px;height:40px">GI</span><div><h1>Growth and instability</h1></div></div>
+ <div class="col"><section class="pane" id="grL"></section><section class="pane" id="grO"></section><section class="pane" id="right"></section></div>`;
+ wtPane($('#grL'),GW,GCFG);grDrawOpts();grDrawRes()}
+function grDrawOpts(){const P=$('#grO');if(!P)return;if(!GOp.per)GOp.per=grDefPer();
+ P.innerHTML=`<h2>Options</h2><div class="opts">
+  <div><b style="font-size:13px;color:var(--navy)">Periods</b><div class="mkper" id="grPer" style="margin-top:8px">${GOp.per.map((p,i)=>`<div class="mkpr"><input value="${esc(p.l)}" data-p="${i}" data-k="l" aria-label="Period name"><input value="${p.a}" data-p="${i}" data-k="a" inputmode="numeric" aria-label="From year"><span>to</span><input value="${p.b}" data-p="${i}" data-k="b" inputmode="numeric" aria-label="To year"><button class="b" data-del="${i}" aria-label="Remove period" ${GOp.per.length<2?'disabled':''}>×</button></div>`).join('')}</div>
+  <div class="tools" style="padding:8px 0 0;border:0"><button class="b" id="grAddP">+ Period</button><button class="b" id="grResetP">Reset periods</button></div></div>
+  <div class="orow" style="grid-template-columns:1.6fr 1fr auto">
+  <label>Trend for instability index<select id="grT"><option value="log">Log-linear (as for CAGR)</option><option value="lin">Linear</option></select></label>
+  <label>Significance level<select id="grA"><option value="0.05">5%</option><option value="0.01">1%</option><option value="0.1">10%</option></select></label>
+  <button class="b p runb" id="grRun">Run analysis</button></div></div>`;
+ $('#grT').value=GOp.cdvi;$('#grA').value=String(GOp.alpha);
+ $('#grPer').oninput=e=>{const x=e.target;if(x.dataset.p==null)return;const p=GOp.per[+x.dataset.p];p[x.dataset.k]=x.dataset.k==='l'?x.value:(x.value.trim()===''?'':+x.value)};
+ $('#grPer').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;GOp.per.splice(+b.dataset.del,1);grDrawOpts()};
+ $('#grAddP').onclick=()=>{const ys=grYears().filter(y=>y!=null);GOp.per.push({l:'Period '+(GOp.per.length+1),a:ys.length?Math.min(...ys):'',b:ys.length?Math.max(...ys):''});grDrawOpts()};
+ $('#grResetP').onclick=()=>{GOp.per=grDefPer();grDrawOpts()};
+ $('#grT').onchange=e=>{GOp.cdvi=e.target.value;if(GRs)grRun(true)};$('#grA').onchange=e=>{GOp.alpha=+e.target.value;if(GRs)grRun(true)};
+ $('#grRun').onclick=()=>{$('#msg').style.display='none';if(grRun())$('#right').scrollIntoView({behavior:'smooth',block:'start'})}}
+function grRun(quiet){const ys=grYears(),bad=ys.findIndex((y,i)=>y==null&&GW.v[i].slice(1).some(v=>String(v).trim()!==''));
+ if(bad>=0){wtErr(`Row ${bad+1}: the year "${GW.v[bad][0]}" is not recognised. Use 2001, 2001-02 or 2001/02.`);return false}
+ const S=GW.h.slice(1).map((n,k)=>({n:(n||'').trim()||'Series '+(k+1),k:k+1})),per=GOp.per.filter(p=>p.a!==''&&p.b!==''&&+p.b>+p.a);
+ if(!S.length){wtErr('Add at least one series column.');return false}if(!per.length){wtErr('Set at least one period with a start and end year.');return false}
+ for(let i=0;i<GW.v.length;i++)for(const s of S){const v=wn(GW.v[i][s.k]);if(v!==null&&(isNaN(v)||v<=0)){wtErr(`${s.n}, ${GW.v[i][0]}: values must be positive numbers (growth rates use logarithms).`);return false}}
+ const res=S.map(s=>({n:s.n,k:s.k,P:per.map(p=>{const pts=[];GW.v.forEach((r,i)=>{const y=ys[i],v=wn(r[s.k]);if(y!=null&&v!=null&&y>=+p.a&&y<=+p.b)pts.push([y,v])});pts.sort((a,b)=>a[0]-b[0]);
+  if(pts.length<3)return {l:p.l,a:+p.a,b:+p.b,n:pts.length,na:true};const t=pts.map(q=>q[0]-pts[0][0]+1),v=pts.map(q=>q[1]),L=olsT(t,v.map(Math.log)),Ln=olsT(t,v);
+  const mean=v.reduce((a,b)=>a+b,0)/v.length,sd=Math.sqrt(v.reduce((a,b)=>a+(b-mean)**2,0)/(v.length-1)),cv=100*sd/mean,ar2=GOp.cdvi==='log'?L.ar2:Ln.ar2,cdvi=cv*Math.sqrt(1-Math.max(0,ar2));
+  return {l:p.l,a:+p.a,b:+p.b,n:pts.length,L,Ln,cagr:100*(Math.exp(L.b)-1),cse:100*Math.exp(L.b)*L.se,mean,cv,ar2,cdvi,floor:ar2<0,t0:pts[0][0]}})}));
+ if(res.every(s=>s.P.every(p=>p.na))){wtErr('Each period needs at least 3 years with data.');return false}
+ GRs={S:res,per,al:GOp.alpha,trend:GOp.cdvi};GV=Math.min(GV,res.length-1);grDrawRes();return true}
+const grLvl=c=>c<15?'low':c<=30?'medium':'high';
+function grDrawRes(){const P=$('#right');if(!P)return;if(!GRs){P.innerHTML=`<h2>Results</h2><div class="empty">No results yet</div>`;return}
+ const R=GRs,per=R.per,last=per.length-1,ov=R.S.map(s=>s.P[last]).filter(p=>!p.na);const f2=x=>f(x,2);
+ const best=R.S.filter(s=>!s.P[last].na).sort((a,b)=>b.P[last].cagr-a.P[last].cagr)[0],stab=R.S.filter(s=>!s.P[last].na).sort((a,b)=>a.P[last].cdvi-b.P[last].cdvi)[0],bp=best.P[last];
+ const sigTxt=p=>p.L.p<R.al?'':' (not significant)';
+ let it=R.S.map(s=>{const o=s.P[last];if(o.na)return '';let t=`<b>${esc(s.n)}</b> ${o.cagr>=0?'grew':'declined'} at ${f2(Math.abs(o.cagr))}% a year over ${o.a}–${o.b} (${pTxt(o.L.p)}${o.L.p<R.al?'':', not significant at '+R.al*100+'%'}), with ${grLvl(o.cdvi)} instability (CDVI ${f2(o.cdvi)}).`;
+  if(per.length>1){const sub=s.P.slice(0,last).filter(p=>!p.na);if(sub.length>=2){const a=sub[0],b=sub[sub.length-1];t+=` Growth ${b.cagr>a.cagr?'accelerated':'slowed'} from ${f2(a.cagr)}% in ${esc(a.l)} to ${f2(b.cagr)}% in ${esc(b.l)}, and instability ${b.cdvi<a.cdvi?'fell':'rose'} from ${f2(a.cdvi)} to ${f2(b.cdvi)}.`}}return t}).join(' ');
+ it+=` Instability is classed as low (CDVI below 15), medium (15–30) or high (above 30).`;
+ const rep=`Over ${bp.a}–${bp.b}, ${andJoin(R.S.filter(s=>!s.P[last].na).map(s=>{const o=s.P[last];return `${esc(s.n.toLowerCase())} ${o.cagr>=0?'grew':'declined'} at ${f2(Math.abs(o.cagr))}${stars(o.L.p)} per cent per annum (CDVI ${f2(o.cdvi)})`}))}. Compound growth rates were estimated from log-linear trends; *** , ** and * denote significance at 1, 5 and 10%.`;
+ const hd1=`<tr><th rowspan="2">Series</th>${per.map(p=>`<th colspan="3" class="c">${esc(p.l)} (${p.a}–${p.b})</th>`).join('')}</tr><tr>${per.map(()=>'<th>CAGR (%)</th><th>CV (%)</th><th>CDVI</th>').join('')}</tr>`;
+ const g=GRs.S[GV];
+ P.innerHTML=`<h2>Results <span>${R.S.length} series · ${per.length} period${per.length>1?'s':''}</span></h2><div class="res">
+ <div class="verdict"><i>✓</i><div><b>${bp.cagr>=0?'Fastest growth':'Smallest decline'}: ${esc(best.n)}, ${f2(bp.cagr)}% a year (${pTxt(bp.L.p).replace('&lt;','<')})</b><span>Most stable: ${esc(stab.n)}, CDVI ${f2(stab.P[last].cdvi)} · ${esc(per[last].l)} ${per[last].a}–${per[last].b}</span></div></div>
+ <h3>Growth and instability<button class="b" data-ct="gr_t1">Copy table</button></h3>
+ <div class="scroll"><table class="out fmt" id="gr_t1"><thead>${hd1}</thead><tbody>${R.S.map(s=>`<tr><td>${esc(s.n)}</td>${s.P.map(p=>p.na?'<td>–</td><td>–</td><td>–</td>':`<td>${f2(p.cagr)}<sup class="sl">${stars(p.L.p)}</sup></td><td>${f2(p.cv)}</td><td>${f2(p.cdvi)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <p class="fn">*** significant at 1%, ** at 5%, * at 10%. CAGR = (e<sup>b</sup> − 1) × 100 from ln Y = a + bt. CDVI = CV × √(1 − adjusted R²) of the ${R.trend==='log'?'log-linear':'linear'} trend${R.S.some(s=>s.P.some(p=>!p.na&&p.floor))?'; where adjusted R² was negative it was set to zero (CDVI = CV)':''}.</p>
+ ${gHTML('gr',GCf,`<label>Graph<select data-g="type">${opt(0,[['cagr','CAGR by period'],['cdvi','Instability (CDVI) by period'],['trend','Series with fitted trend'],['index','All series as index (first year = 100)']])}</select></label><label>Series<select data-g="ser">${R.S.map((s,k)=>`<option value="${k}">${esc(s.n)}</option>`).join('')}</select></label>`)}
+ <h3>Trend regressions<button class="b" data-ct="gr_t2">Copy table</button></h3>
+ <div class="scroll"><table class="out" id="gr_t2"><thead><tr><th>Series</th><th>Period</th><th>n</th><th>a</th><th>b</th><th>SE (b)</th><th>t</th><th>p</th><th>R²</th><th>Adj. R²</th><th>CAGR SE</th></tr></thead><tbody>
+ ${R.S.map(s=>s.P.map(p=>p.na?`<tr><td>${esc(s.n)}</td><td>${esc(p.l)}</td><td>${p.n}</td><td colspan="8">Fewer than 3 years</td></tr>`:`<tr><td>${esc(s.n)}</td><td>${esc(p.l)}</td><td>${p.n}</td><td>${f(p.L.a,4)}</td><td>${f(p.L.b,5)}</td><td>${f(p.L.se,5)}</td><td>${f(p.L.t,2)}</td><td>${fp(p.L.p)}</td><td>${f(p.L.r2,3)}</td><td>${f(p.L.ar2,3)}</td><td>${f(p.cse,3)}</td></tr>`).join('')).join('')}</tbody></table></div>
+ <p class="fn">Log-linear trend ln Y = a + bt with t = 1 in the first year of each period.${R.trend==='lin'?' The instability index uses the adjusted R² of the linear trend Y = a + bt.':''}</p>
+ <h3>Interpretation</h3><p class="interp">${it}</p>
+ <h3>How to report<button class="b" data-cc="gr_rep">Copy</button></h3><p class="report" id="gr_rep">${rep}</p>
+ <div class="exp"><button class="b g" data-csv>Download results (CSV)</button><button class="b" data-prt>Print / save as PDF</button><button class="b" data-edit="grL">Edit data</button></div>
+ ${citeHTML('gr',`Compound annual growth rates were estimated from log-linear trends (CAGR = (exp(b) − 1) × 100) and instability was measured by the Cuddy-Della Valle index using the Growth and instability module of TE Lab v${CITE.ver} (Jagadeshwaran, 2026).`)}</div>`;
+ resWire(P,()=>saveFile('growth-instability.csv',csvOf([['Growth and instability','gr_t1'],['Trend regressions','gr_t2']])));
+ gWire('gr',GCf,grSVG,()=>'growth-'+GCf.type,ed=>{const s=ed.querySelector('[data-g=ser]');s.disabled=GCf.type!=='trend';s.closest('label').style.opacity=s.disabled?.45:1})}
+function grSVG(W){const R=GRs,C=GCf,per=R.per,ys=grYears();let o;
+ if(C.type==='cagr'||C.type==='cdvi'){const key=C.type;o={cats:R.S.map(s=>s.n),series:per.map((p,j)=>({name:`${p.l} (${p.a}–${p.b})`,type:'bar',vals:R.S.map(s=>s.P[j].na?null:s.P[j][key]),lab:R.S.map(s=>s.P[j].na?'':(s.P[j][key].toFixed(+C.vdec)+(key==='cagr'?stars(s.P[j].L.p):'')))})),ylab:key==='cagr'?'CAGR (% per year)':'Cuddy-Della Valle index',xlab:''}}
+ else{const rows=GW.v.map((r,i)=>[ys[i],r]).filter(q=>q[0]!=null).sort((a,b)=>a[0]-b[0]),cats=rows.map(q=>q[1][0]);
+  if(C.type==='trend'){const s=R.S[Math.min(+C.ser,R.S.length-1)],act=rows.map(q=>wn(q[1][s.k]));const ser=[{name:s.n,vals:act}];
+   s.P.forEach((p,j)=>{if(p.na)return;ser.push({name:`Trend, ${p.l}`,dash:true,thin:true,noDots:true,vals:rows.map(q=>q[0]>=p.a&&q[0]<=p.b?Math.exp(p.L.a+p.L.b*(q[0]-p.t0+1)):null)})});
+   o={cats,series:ser,ylab:s.n,xlab:'Year'}}
+  else{o={cats,series:R.S.map(s=>{const v=rows.map(q=>wn(q[1][s.k])),b=v.find(x=>x!=null);return {name:s.n,vals:v.map(x=>x==null?null:100*x/b)}}),ylab:'Index (first year = 100)',xlab:'Year'}}}
+ return xChart({...C,W,cats:o.cats,series:o.series,xlab:C.xlab.trim()||o.xlab,ylab:C.ylab.trim()||o.ylab})}
+/* ---------- Revealed comparative advantage module ---------- */
+const RSMP=[["2015","Rice","3103","267000","22616","16500000"],["2015","Spices","666","267000","6827","16500000"],["2015","Tea","327","267000","7234","16500000"],["2015","Coffee","426","267000","30606","16500000"],["2015","Cotton","1379","267000","46338","16500000"],["2016","Rice","3412","276000","20591","15960000"],["2016","Spices","688","276000","6367","15960000"],["2016","Tea","317","276000","7595","15960000"],["2016","Coffee","453","276000","28961","15960000"],["2016","Cotton","1196","276000","44915","15960000"],["2017","Rice","3658","299000","22515","17730000"],["2017","Spices","800","299000","7347","17730000"],["2017","Tea","291","299000","7556","17730000"],["2017","Coffee","482","299000","32740","17730000"],["2017","Cotton","1178","299000","48724","17730000"],["2018","Rice","4549","324000","26584","19470000"],["2018","Spices","795","324000","7686","19470000"],["2018","Tea","345","324000","8674","19470000"],["2018","Coffee","544","324000","34446","19470000"],["2018","Cotton","1152","324000","55285","19470000"],["2019","Rice","4047","313000","24363","18890000"],["2019","Spices","788","313000","7553","18890000"],["2019","Tea","322","313000","8897","18890000"],["2019","Coffee","564","313000","33969","18890000"],["2019","Cotton","995","313000","52173","18890000"],["2020","Rice","3927","276000","22849","17580000"],["2020","Spices","689","276000","6669","17580000"],["2020","Tea","209","276000","7377","17580000"],["2020","Coffee","476","276000","31259","17580000"],["2020","Cotton","818","276000","49547","17580000"],["2021","Rice","5406","395000","28000","22280000"],["2021","Spices","1069","395000","8985","22280000"],["2021","Tea","328","395000","9955","22280000"],["2021","Coffee","758","395000","41231","22280000"],["2021","Cotton","758","395000","59805","22280000"],["2022","Rice","6514","451000","32416","24900000"],["2022","Spices","1186","451000","10064","24900000"],["2022","Tea","375","451000","11641","24900000"],["2022","Coffee","831","451000","44980","24900000"],["2022","Cotton","509","451000","69389","24900000"]];
+const RH=['Year','Commodity','Country: commodity exports','Country: total exports','World: commodity exports','World: total exports'];
+let RW={h:[...RH],v:RSMP.map(r=>[...r])},ROp={idx:'rca',country:'India'},RRs=null;
+const RCf={...G0,type:'lines',labels:'off',h:340};
+const RCFG={id:'rcGrid',row:'Row',rows:'rows',addCol:false,headEdit:false,isText:j=>j<2,dim:W=>{const c=new Set(W.v.map(r=>String(r[1]).trim()).filter(Boolean)),y=new Set(W.v.map(r=>String(r[0]).trim()).filter(Boolean));return `${c.size} commodities × ${y.size} years`},
+ sample:()=>{RW.v=RSMP.map(r=>[...r])},clear:()=>{RW.v=Array.from({length:6},()=>Array(6).fill(''));RRs=null;rcDrawRes()},
+ load:rows=>{wtHead(rows,j=>j>=2);if(rows.some(r=>r.length<6))return 'Use six columns: Year, Commodity, country exports of the commodity, country total exports, world exports of the commodity, world total exports.';RW.v=rows.map(r=>r.slice(0,6));return true}};
+function renderRCA(){$('#ws').innerHTML=`<div class="mhead"><span class="ab" style="width:46px;height:40px">RCA</span><div><h1>Revealed comparative advantage</h1></div></div>
+ <div class="col"><section class="pane" id="rcL"></section><section class="pane" id="rcO"></section><section class="pane" id="right"></section></div>`;
+ wtPane($('#rcL'),RW,RCFG);rcDrawOpts();rcDrawRes()}
+function rcDrawOpts(){const P=$('#rcO');P.innerHTML=`<h2>Options</h2><div class="opts orow" style="grid-template-columns:1fr 1.4fr auto">
+ <label>Country<input type="text" id="rcC" value="${esc(ROp.country)}"></label>
+ <label>Index<select id="rcI"><option value="rca">RCA (Balassa)</option><option value="rsca">Symmetric RCA, (RCA − 1)/(RCA + 1)</option></select></label>
+ <button class="b p runb" id="rcRun">Run analysis</button></div>`;
+ $('#rcI').value=ROp.idx;$('#rcI').onchange=e=>{ROp.idx=e.target.value;if(RRs)rcRun()};$('#rcC').onchange=e=>{ROp.country=e.target.value.trim();if(RRs)rcDrawRes()};
+ $('#rcRun').onclick=()=>{ROp.country=$('#rcC').value.trim();$('#msg').style.display='none';if(rcRun())$('#right').scrollIntoView({behavior:'smooth',block:'start'})}}
+const rcClass=r=>r<=1?'No advantage':r<=2?'Weak':r<=4?'Medium':'Strong';
+function rcRun(){const recs=[];for(let i=0;i<RW.v.length;i++){const r=RW.v[i];if(r.every(v=>String(v).trim()===''))continue;const yr=String(r[0]).trim(),c=String(r[1]).trim(),n=[2,3,4,5].map(j=>wn(r[j]));
+  if(!yr||!c){wtErr(`Row ${i+1}: enter the year and commodity.`);return false}
+  if(n.some(v=>v==null||isNaN(v))){wtErr(`Row ${i+1} (${c}, ${yr}): all four export values are needed as numbers.`);return false}
+  if(n.some(v=>v<0)||n[1]<=0||n[2]<=0||n[3]<=0){wtErr(`Row ${i+1} (${c}, ${yr}): totals and world commodity exports must be greater than zero.`);return false}
+  if(n[0]>n[1]||n[2]>n[3]){wtErr(`Row ${i+1} (${c}, ${yr}): commodity exports cannot exceed total exports.`);return false}
+  const rca=(n[0]/n[1])/(n[2]/n[3]);recs.push({yr,y:mkIsYear(yr)?mkYearVal(yr):+yr,c,rca,rsca:(rca-1)/(rca+1),sh:100*n[0]/n[2]})}
+ if(!recs.length){wtErr('Enter at least one row of data.');return false}
+ const yrs=[...new Map(recs.map(r=>[r.yr,r.y])).entries()].sort((a,b)=>a[1]-b[1]),coms=[...new Set(recs.map(r=>r.c))],M={};recs.forEach(r=>{(M[r.c]=M[r.c]||{})[r.yr]=r});
+ const S=coms.map(c=>{const v=yrs.map(([y])=>M[c][y]?M[c][y].rca:null),pts=yrs.map(([y,yv],i)=>[yv,v[i]]).filter(q=>q[1]!=null),r=pts.map(q=>q[1]),mean=r.reduce((a,b)=>a+b,0)/r.length;
+  const tr=pts.length>=3?olsT(pts.map(q=>q[0]),r):null;return {c,v,mean,min:Math.min(...r),max:Math.max(...r),n:r.length,k:r.filter(x=>x>1).length,tr,cls:rcClass(mean)}});
+ RRs={yrs:yrs.map(q=>q[0]),S,idx:ROp.idx};rcDrawRes();return true}
+function rcHeat(v,idx){if(v==null)return '';const t=idx==='rca'?Math.log(v):(v===1?Infinity:Math.log((1+v)/(1-v)));const a=Math.min(1,Math.abs(t)/2.2);
+ return t>=0?`background:rgba(37,99,235,${(.08+a*.72).toFixed(3)});color:${a>.55?'#fff':'#0f2744'}`:`background:rgba(217,119,6,${(.08+a*.6).toFixed(3)});color:#3b2604`}
+function rcDrawRes(){const P=$('#right');if(!P)return;if(!RRs){P.innerHTML=`<h2>Results</h2><div class="empty">No results yet</div>`;return}
+ const R=RRs,rs=R.idx==='rsca',val=x=>x==null?null:rs?(x-1)/(x+1):x,cut=rs?0:1,nm=rs?'RSCA':'RCA',ctry=esc(ROp.country||'the country');
+ const adv=R.S.filter(s=>s.mean>1),ord=[...R.S].sort((a,b)=>b.mean-a.mean),top=ord[0];
+ const trendTxt=s=>!s.tr?'':s.tr.p<0.05?(s.tr.b>0?'rising':'falling'):'no significant trend';
+ let it=`${ctry} had a revealed comparative advantage (mean RCA above 1) in ${adv.length} of ${R.S.length} commodities${adv.length?`: ${adv.map(s=>`<b>${esc(s.c)}</b> (${f(s.mean)}, ${s.cls.toLowerCase()})`).join(', ')}`:''}.`;
+ const noadv=R.S.filter(s=>s.mean<=1);if(noadv.length)it+=` It had no advantage in ${noadv.map(s=>esc(s.c)).join(', ')}.`;
+ const ris=R.S.filter(s=>s.tr&&s.tr.p<0.05&&s.tr.b>0),fal=R.S.filter(s=>s.tr&&s.tr.p<0.05&&s.tr.b<0);
+ if(ris.length||fal.length)it+=` Over ${R.yrs[0]}–${R.yrs[R.yrs.length-1]}, RCA ${ris.length?'rose significantly for '+andJoin(ris.map(s=>esc(s.c))):''}${ris.length&&fal.length?' and ':''}${fal.length?(ris.length?'':'')+'fell significantly for '+andJoin(fal.map(s=>esc(s.c))):''}.`;
+ it+=' Classes: weak (RCA 1–2), medium (2–4), strong (above 4).';
+ const rep=`Balassa's revealed comparative advantage index for ${ctry} over ${R.yrs[0]}–${R.yrs[R.yrs.length-1]} averaged ${andJoin(ord.map(s=>`${f(s.mean)} for ${esc(s.c.toLowerCase())}`))}; comparative advantage (RCA > 1) was observed in ${adv.length} of ${R.S.length} commodities.`;
+ P.innerHTML=`<h2>Results <span>${R.S.length} commodities · ${R.yrs.length} years</span></h2><div class="res">
+ <div class="verdict" style="${adv.length?'':'background:#fef6e7'}"><i style="${adv.length?'':'background:var(--gold)'}">${adv.length?'✓':'–'}</i><div><b>Comparative advantage in ${adv.length} of ${R.S.length} commodities</b><span>Strongest: ${esc(top.c)}, mean RCA ${f(top.mean)}</span></div></div>
+ <h3>${nm} by year<button class="b" data-ct="rc_t1">Copy table</button></h3>
+ <div class="scroll"><table class="out fmt" id="rc_t1"><thead><tr><th>Commodity</th>${R.yrs.map(y=>`<th>${esc(y)}</th>`).join('')}</tr></thead><tbody>
+ ${R.S.map(s=>`<tr><td>${esc(s.c)}</td>${s.v.map(x=>x==null?'<td>–</td>':`<td style="${rcHeat(val(x),R.idx)}">${f(val(x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <p class="fn">${rs?'RSCA ranges from −1 to 1; values above 0':'Values above 1'} (blue) show comparative advantage; values ${rs?'below 0':'below 1'} (amber) show none.</p>
+ <h3>Summary<button class="b" data-ct="rc_t2">Copy table</button></h3>
+ <div class="scroll"><table class="out" id="rc_t2"><thead><tr><th>Commodity</th><th>Mean RCA</th><th>Min</th><th>Max</th><th>Years RCA &gt; 1</th><th>Class</th><th>Trend per year</th><th>p</th></tr></thead><tbody>
+ ${ord.map(s=>`<tr><td>${esc(s.c)}</td><td><b>${f(s.mean)}</b></td><td>${f(s.min)}</td><td>${f(s.max)}</td><td>${s.k} of ${s.n}</td><td>${s.cls}</td><td>${s.tr?f(s.tr.b,3)+stars(s.tr.p):'–'}</td><td>${s.tr?fp(s.tr.p):'–'}</td></tr>`).join('')}</tbody></table></div>
+ <p class="fn">Trend: slope of RCA on year (OLS). *** significant at 1%, ** at 5%, * at 10%.</p>
+ ${gHTML('rc',RCf,`<label>Graph<select data-g="type">${opt(0,[['lines',nm+' over time'],['mean','Mean '+nm+' by commodity']])}</select></label>`)}
+ <h3>Interpretation</h3><p class="interp">${it}</p>
+ <h3>How to report<button class="b" data-cc="rc_rep">Copy</button></h3><p class="report" id="rc_rep">${rep}</p>
+ <div class="exp"><button class="b g" data-csv>Download results (CSV)</button><button class="b" data-prt>Print / save as PDF</button><button class="b" data-edit="rcL">Edit data</button></div>
+ ${citeHTML('rc',`Revealed comparative advantage was measured by the Balassa index, RCA = (X<sub>ij</sub>/X<sub>j</sub>)/(X<sub>iw</sub>/X<sub>w</sub>)${rs?', and its symmetric form (RCA − 1)/(RCA + 1),':''} using the RCA module of TE Lab v${CITE.ver} (Jagadeshwaran, 2026).`)}</div>`;
+ resWire(P,()=>saveFile('rca.csv',csvOf([[nm+' by year','rc_t1'],['Summary','rc_t2']])));
+ gWire('rc',RCf,rcSVG,()=>'rca-'+RCf.type)}
+function rcSVG(W){const R=RRs,C=RCf,rs=R.idx==='rsca',val=x=>x==null?null:rs?(x-1)/(x+1):x,nm=rs?'RSCA':'RCA';let o;
+ if(C.type==='lines')o={cats:R.yrs,series:R.S.map(s=>({name:s.c,vals:s.v.map(val),showLab:true})),xlab:'Year',ylab:nm};
+ else{const ord=[...R.S].sort((a,b)=>b.mean-a.mean);o={cats:ord.map(s=>s.c),series:[{name:'Mean '+nm,type:'bar',vals:ord.map(s=>val(s.mean))}],xlab:'',ylab:'Mean '+nm}}
+ return xChart({...C,W,cats:o.cats,series:o.series,ref:[{y:rs?0:1,label:rs?'RSCA = 0':'RCA = 1'}],xlab:C.xlab.trim()||o.xlab,ylab:C.ylab.trim()||o.ylab})}
+/* ---------- Logit / Probit module ---------- */
+const LSMP=[["1","34","12","3.62","0","0"],["1","34","6","2.65","0","0"],["0","32","14","0.85","1","0"],["0","33","3","0.89","1","0"],["1","65","11","1.10","0","0"],["1","40","10","1.78","1","0"],["1","28","11","1.32","1","0"],["1","32","16","1.70","0","0"],["1","42","14","1.78","0","1"],["1","39","3","1.25","1","1"],["0","38","1","1.46","0","0"],["1","67","11","1.69","1","1"],["0","63","4","1.42","0","1"],["1","50","8","2.02","1","0"],["0","69","11","4.58","0","0"],["0","39","1","2.13","0","1"],["0","30","0","1.54","0","0"],["0","36","9","0.54","1","1"],["0","28","8","1.88","0","0"],["1","67","7","0.46","1","1"],["0","34","8","0.64","0","1"],["0","44","5","2.49","0","1"],["0","33","2","2.28","0","0"],["0","69","7","1.36","0","1"],["0","31","4","0.53","0","0"],["1","47","1","1.19","1","1"],["1","67","10","0.99","1","0"],["0","47","8","2.19","0","0"],["1","65","10","5.78","0","1"],["0","65","4","1.70","0","0"],["0","59","5","0.93","1","0"],["0","58","4","0.74","0","1"],["0","50","4","1.44","1","0"],["1","50","9","1.34","1","0"],["0","62","5","0.75","1","0"],["1","43","9","1.60","1","0"],["0","67","9","0.75","1","0"],["1","64","16","2.91","0","1"],["0","41","2","2.82","0","1"],["1","42","12","2.86","0","1"],["1","56","8","1.12","0","1"],["0","66","8","2.03","0","0"],["1","28","2","1.38","0","1"],["1","27","6","1.18","1","1"],["1","35","11","1.22","0","1"],["0","43","8","0.68","0","1"],["0","31","8","0.63","0","1"],["0","47","7","2.40","0","0"],["1","48","13","1.33","1","1"],["1","67","8","1.70","0","0"],["1","58","0","2.72","0","0"],["0","35","5","0.53","0","1"],["0","60","0","0.93","0","1"],["0","61","0","1.66","0","0"],["1","55","6","1.89","0","1"],["1","55","13","1.19","0","1"],["0","38","8","2.77","0","0"],["0","56","3","1.69","1","0"],["0","30","4","0.72","0","0"],["1","52","13","0.85","1","1"],["1","66","9","2.42","0","1"],["0","68","8","1.97","0","1"],["1","37","8","0.48","1","0"],["1","39","8","3.35","0","1"],["1","52","11","2.14","1","1"],["0","42","10","3.34","1","0"],["1","57","9","1.19","1","0"],["0","33","4","1.25","0","0"],["1","31","10","0.76","1","1"],["1","26","5","6.84","1","1"],["1","45","12","1.34","1","0"],["1","33","3","3.87","0","0"],["0","37","7","1.01","1","0"],["1","66","8","1.65","1","0"],["0","61","3","0.55","0","1"],["1","62","15","1.19","0","0"],["1","51","14","2.69","0","0"],["0","29","6","0.70","1","0"],["1","58","11","2.84","1","1"],["1","51","10","1.83","1","1"],["0","65","0","0.80","1","0"],["1","46","9","1.10","1","0"],["1","31","8","1.13","1","0"],["0","51","8","1.45","1","1"],["1","44","4","1.08","1","1"],["0","54","7","0.91","1","0"],["0","41","7","1.24","0","1"],["0","38","13","0.81","0","0"],["0","29","9","0.69","0","1"],["1","68","8","1.45","1","0"],["1","58","14","2.53","1","1"],["0","45","6","0.60","0","0"],["1","34","6","1.49","1","0"],["0","52","1","1.01","1","1"],["0","42","14","0.83","0","1"],["0","53","12","2.49","0","0"],["0","28","12","1.09","0","0"],["1","32","11","3.67","0","0"],["0","57","8","0.93","0","0"],["0","26","9","1.88","0","0"],["0","55","7","1.30","1","0"],["0","42","7","0.95","0","0"],["1","24","8","2.12","1","0"],["1","59","14","1.36","1","1"],["0","56","10","2.14","1","0"],["0","61","8","1.45","0","0"],["0","65","6","0.78","0","0"],["1","57","5","1.40","1","1"],["0","62","14","1.54","0","0"],["0","29","10","2.65","0","0"],["1","66","8","0.87","1","1"],["1","66","7","1.46","1","0"],["0","55","4","0.53","0","1"],["1","60","8","2.21","0","1"],["1","58","11","0.78","1","0"],["0","64","6","0.50","0","1"],["0","64","7","1.44","1","0"],["0","48","7","2.90","0","0"],["1","61","8","0.60","1","0"],["0","66","2","0.78","0","1"],["1","37","7","0.96","0","1"],["1","26","5","0.76","0","0"],["1","31","12","1.87","1","1"],["0","25","5","0.92","1","0"],["1","43","10","0.97","0","0"],["1","24","14","2.12","0","1"],["1","35","7","0.95","1","1"],["1","35","6","1.93","1","0"],["1","56","9","0.83","0","1"],["0","35","8","0.72","1","0"],["0","67","4","0.50","0","0"],["1","32","10","4.56","1","0"],["1","68","16","1.23","0","1"],["1","50","7","1.73","1","0"],["0","35","7","1.46","1","1"],["0","25","4","1.64","1","1"],["0","38","9","1.54","0","0"],["1","51","3","4.69","1","1"],["0","29","4","0.80","1","0"],["0","31","13","0.59","0","1"],["0","29","4","0.81","0","1"],["1","55","12","0.67","1","1"],["1","28","14","2.34","1","1"],["1","24","9","2.44","0","0"],["0","44","10","0.84","1","1"],["1","38","16","0.65","0","0"],["1","50","7","1.21","0","1"],["1","67","6","3.44","1","1"],["0","63","3","0.27","0","1"],["1","48","8","2.05","0","0"]],LH=['Adopt','Age','Education','Farm size','Extension','Credit'];
+let LW={h:[...LH],v:LSMP.map(r=>[...r])},LOp={m:'logit',y:0,x:null,me:'ame',al:0.05},LRs=null;
+const LCf={...G0,type:'me',legend:'none',vdec:'3',h:340};
+const LCFG={id:'lgGrid',row:'Observation',rows:'observations',col:'Variable',cols:'variables',addCol:true,headEdit:true,
+ dim:W=>`${W.v.length} observations × ${W.h.length} variables`,newCol:W=>'X'+W.h.length,
+ sample:()=>{LW.h=[...LH];LW.v=LSMP.map(r=>[...r]);LOp.y=0;LOp.x=null;lgDrawOpts()},clear:()=>{LW.h=['Y','X1','X2'];LW.v=Array.from({length:10},()=>['','','']);LOp.y=0;LOp.x=null;LRs=null;lgDrawOpts();lgDrawRes()},
+ onHead:()=>lgDrawOpts(),
+ load:rows=>{const hd=wtHead(rows,()=>true);if(rows.length<5)return 'Need more observations.';const nc=Math.max(...rows.map(r=>r.length));LW.h=Array.from({length:nc},(_,j)=>hd&&hd[j]?hd[j]:(j?'X'+j:'Y'));LW.v=rows.map(r=>Array.from({length:nc},(_,j)=>r[j]??''));LOp.y=0;LOp.x=null;lgDrawOpts();return true}};
+function renderLG(){$('#ws').innerHTML=`<div class="mhead"><span class="ab" style="width:46px;height:40px">LDV</span><div><h1>Logit / Probit</h1></div></div>
+ <div class="col"><section class="pane" id="lgL"></section><section class="pane" id="lgO"></section><section class="pane" id="right"></section></div>`;
+ wtPane($('#lgL'),LW,LCFG);lgDrawOpts();lgDrawRes()}
+function lgDrawOpts(){const P=$('#lgO');if(!P)return;const H=LW.h.map((h,j)=>(h||'').trim()||'Column '+(j+1));if(LOp.y>=H.length)LOp.y=0;if(!LOp.x||LOp.x.some(j=>j>=H.length))LOp.x=H.map((_,j)=>j).filter(j=>j!==LOp.y);
+ P.innerHTML=`<h2>Options</h2><div class="opts">
+ <div class="mkm" style="grid-template-columns:1fr 1fr">${[['logit','Logit','Logistic link; reports odds ratios'],['probit','Probit','Normal link']].map(([k,n,d])=>`<label class="mkc ${LOp.m===k?'on':''}"><input type="radio" name="lgM" value="${k}" ${LOp.m===k?'checked':''}><b>${n}</b><span>${d}</span></label>`).join('')}</div>
+ <div class="orow" style="grid-template-columns:1fr 1fr 1fr">
+ <label>Dependent variable (0/1)<select id="lgY">${H.map((h,j)=>`<option value="${j}" ${j===LOp.y?'selected':''}>${esc(h)}</option>`).join('')}</select></label>
+ <label>Marginal effects<select id="lgME"><option value="ame">Average (AME)</option><option value="mem">At the means (MEM)</option></select></label>
+ <label>Significance level<select id="lgA"><option value="0.05">5%</option><option value="0.01">1%</option><option value="0.1">10%</option></select></label></div>
+ <div><b style="font-size:13px;color:var(--navy)">Explanatory variables</b><div class="lgx">${H.map((h,j)=>j===LOp.y?'':`<label class="chk"><input type="checkbox" data-x="${j}" ${LOp.x.includes(j)?'checked':''}> ${esc(h)}</label>`).join('')}</div></div>
+ <div><button class="b p runb" id="lgRun">Run analysis</button></div></div>`;
+ $('#lgME').value=LOp.me;$('#lgA').value=String(LOp.al);
+ P.querySelectorAll('[name=lgM]').forEach(r=>r.onchange=()=>{LOp.m=r.value;lgDrawOpts();if(LRs)lgRun()});
+ $('#lgY').onchange=e=>{LOp.y=+e.target.value;LOp.x=null;lgDrawOpts()};
+ $('#lgME').onchange=e=>{LOp.me=e.target.value;if(LRs)lgRun()};$('#lgA').onchange=e=>{LOp.al=+e.target.value;if(LRs)lgRun()};
+ P.querySelectorAll('[data-x]').forEach(c=>c.onchange=()=>{LOp.x=[...P.querySelectorAll('[data-x]:checked')].map(x=>+x.dataset.x)});
+ $('#lgRun').onclick=()=>{$('#msg').style.display='none';if(lgRun())$('#right').scrollIntoView({behavior:'smooth',block:'start'})}}
+const Phi=z=>jStat.normal.cdf(z,0,1),phi=z=>Math.exp(-z*z/2)/Math.sqrt(2*Math.PI);
+function lgCdf(m,z){return m==='logit'?1/(1+Math.exp(-z)):Phi(z)}
+function lgPdf(m,z){if(m==='logit'){const p=1/(1+Math.exp(-z));return p*(1-p)}return phi(z)}
+function lgFit(m,X,y){const n=X.length,k=X[0].length;let b=Array(k).fill(0),ll=-Infinity,it=0,conv=false;
+ const LL=b=>{let s=0;for(let i=0;i<n;i++){const z=X[i].reduce((a,x,j)=>a+x*b[j],0);if(m==='logit')s+=y[i]*z-Math.log1p(Math.exp(-Math.abs(z)))-Math.max(z,0);else{const q=2*y[i]-1;s+=Math.log(Math.max(1e-300,Phi(q*z)))}}return s};
+ for(it=0;it<200;it++){const g=Array(k).fill(0),Hm=Array.from({length:k},()=>Array(k).fill(0));
+  for(let i=0;i<n;i++){const z=X[i].reduce((a,x,j)=>a+x*b[j],0);let gi,wi;
+   if(m==='logit'){const p=1/(1+Math.exp(-z));gi=y[i]-p;wi=p*(1-p)}else{const q=2*y[i]-1,P=Math.max(1e-300,Phi(q*z)),lam=q*phi(q*z)/P;gi=lam;wi=lam*(lam+z)}
+   for(let a=0;a<k;a++){g[a]+=gi*X[i][a];for(let c=0;c<=a;c++)Hm[a][c]+=wi*X[i][a]*X[i][c]}}
+  for(let a=0;a<k;a++)for(let c=0;c<a;c++)Hm[c][a]=Hm[a][c];
+  const Hi=invS(Hm);if(!Hi||Hi.some(r=>r.some(v=>!isFinite(v))))return {err:'The model could not be estimated: the explanatory variables are collinear or one of them has no variation.'};
+  let d=Hi.map(r=>r.reduce((a,v,j)=>a+v*g[j],0)),step=1,nb,nll;
+  do{nb=b.map((v,j)=>v+step*d[j]);nll=LL(nb);step/=2}while(nll<ll-1e-10&&step>1e-6);
+  const dm=Math.max(...d.map((v,j)=>Math.abs(nb[j]-b[j])));b=nb;const old=ll;ll=nll;if(dm<1e-9||Math.abs(ll-old)<1e-12){conv=true;break}}
+ const Hm=Array.from({length:k},()=>Array(k).fill(0));for(let i=0;i<n;i++){const z=X[i].reduce((a,x,j)=>a+x*b[j],0);let wi;if(m==='logit'){const p=1/(1+Math.exp(-z));wi=p*(1-p)}else{const q=2*y[i]-1,P=Math.max(1e-300,Phi(q*z)),lam=q*phi(q*z)/P;wi=lam*(lam+z)}for(let a=0;a<k;a++)for(let c=0;c<k;c++)Hm[a][c]+=wi*X[i][a]*X[i][c]}
+ const V=invS(Hm);return {b,V,ll,conv,it,sep:Math.max(...b.map(Math.abs))>25}}
+function lgME(m,X,b,j,dummy,mode){const z=x=>x.reduce((a,v,c)=>a+v*b[c],0);
+ const rows=mode==='mem'?[X[0].map((_,c)=>X.reduce((a,r)=>a+r[c],0)/X.length)]:X;let s=0;
+ for(const r of rows){if(dummy){const r1=[...r],r0=[...r];r1[j]=1;r0[j]=0;s+=lgCdf(m,z(r1))-lgCdf(m,z(r0))}else s+=lgPdf(m,z(r))*b[j]}return s/rows.length}
+function lgRun(){const H=LW.h.map((h,j)=>(h||'').trim()||'Column '+(j+1)),xs=LOp.x.filter(j=>j!==LOp.y);
+ if(!xs.length){wtErr('Choose at least one explanatory variable.');return false}
+ const use=[LOp.y,...xs];let drop=0;const X=[],y=[];
+ for(let i=0;i<LW.v.length;i++){const r=LW.v[i];if(use.every(j=>String(r[j]??'').trim()===''))continue;const vals=use.map(j=>wn(r[j]));
+  const bad=vals.findIndex(v=>v!=null&&isNaN(v));if(bad>=0){wtErr(`Row ${i+1}: "${r[use[bad]]}" in ${H[use[bad]]} is not a number.`);return false}
+  if(vals.some(v=>v==null)){drop++;continue}if(vals[0]!==0&&vals[0]!==1){wtErr(`Row ${i+1}: ${H[LOp.y]} must be 0 or 1 (found ${vals[0]}).`);return false}
+  y.push(vals[0]);X.push([1,...vals.slice(1)])}
+ const n=y.length,k=xs.length+1,ybar=y.reduce((a,b)=>a+b,0)/n;
+ if(n<k+5){wtErr(`Only ${n} complete observations for ${k} parameters. Add more data or fewer variables.`);return false}
+ if(ybar===0||ybar===1){wtErr(`${H[LOp.y]} has no variation (all ${ybar}).`);return false}
+ const F=lgFit(LOp.m,X,y);if(F.err){wtErr(F.err);return false}
+ const m=LOp.m,se=F.V.map((r,j)=>Math.sqrt(r[j])),zc=jStat.normal.inv(1-LOp.al/2,0,1),z95=1.959963985;
+ const co=F.b.map((b,j)=>{const z=b/se[j],p=2*(1-Phi(Math.abs(z)));return {n:j?H[xs[j-1]]:'Constant',b,se:se[j],z,p,or:Math.exp(b),orl:Math.exp(b-z95*se[j]),orh:Math.exp(b+z95*se[j])}});
+ const dum=xs.map((_,q)=>X.every(r=>r[q+1]===0||r[q+1]===1));
+ const me=xs.map((_,q)=>{const j=q+1,v=lgME(m,X,F.b,j,dum[q],LOp.me),G=F.b.map((bb,c)=>{const h=1e-6*Math.max(1,Math.abs(bb)),bp=[...F.b],bm=[...F.b];bp[c]+=h;bm[c]-=h;return (lgME(m,X,bp,j,dum[q],LOp.me)-lgME(m,X,bm,j,dum[q],LOp.me))/(2*h)});
+  const s=Math.sqrt(G.reduce((a,g,c)=>a+g*F.V[c].reduce((t,vv,d)=>t+vv*G[d],0),0)),z=v/s,p=2*(1-Phi(Math.abs(z)));return {n:H[xs[q]],v,se:s,z,p,lo:v-z95*s,hi:v+z95*s,d:dum[q]}});
+ const ll0=n*(ybar*Math.log(ybar)+(1-ybar)*Math.log(1-ybar)),LR=2*(F.ll-ll0),df=k-1,pLR=1-jStat.chisquare.cdf(LR,df);
+ let tp=0,tn=0,fpn=0,fnn=0;X.forEach((r,i)=>{const pr=lgCdf(m,r.reduce((a,v,c)=>a+v*F.b[c],0))>=0.5?1:0;if(pr&&y[i])tp++;else if(!pr&&!y[i])tn++;else if(pr)fpn++;else fnn++});
+ LRs={m,H,yn:H[LOp.y],co,me,n,k,drop,ll:F.ll,ll0,LR,df,pLR,mcf:1-F.ll/ll0,aic:-2*F.ll+2*k,bic:-2*F.ll+k*Math.log(n),pc:100*(tp+tn)/n,tp,tn,fp:fpn,fn:fnn,ybar,al:LOp.al,mode:LOp.me,conv:F.conv,sep:F.sep};lgDrawRes();return true}
+function lgDrawRes(){const P=$('#right');if(!P)return;if(!LRs){P.innerHTML=`<h2>Results</h2><div class="empty">No results yet</div>`;return}
+ const R=LRs,lg=R.m==='logit',M=lg?'Logit':'Probit',mm=R.mode==='ame'?'Average marginal effects':'Marginal effects at the means',sig=R.pLR<R.al,yn=esc(R.yn),yl=yn.toLowerCase();
+ const pos=R.me.filter(e=>e.p<R.al&&e.v>0),neg=R.me.filter(e=>e.p<R.al&&e.v<0),ns=R.me.filter(e=>e.p>=R.al);
+ const eff=e=>`${e.d?`<b>${esc(e.n)}</b> (0 → 1)`:`each unit of <b>${esc(e.n)}</b>`} ${e.v>0?'raised':'lowered'} P(${yn} = 1) by ${f(Math.abs(e.v)*100,1)} percentage points (${pTxt(e.p)})`;
+ let it=`The ${M.toLowerCase()} model is ${sig?'':'not '}significant overall (LR χ²<sub>${R.df}</sub> = ${f(R.LR)}, ${pTxt(R.pLR)}; McFadden R² = ${f(R.mcf,3)}) and classifies ${f(R.pc,1)}% of observations correctly. `;
+ if(pos.length||neg.length)it+=`Holding other variables constant, ${[...pos,...neg].map(eff).join('; ')}. `;if(ns.length)it+=`${ns.map(e=>esc(e.n)).join(', ')} ${ns.length>1?'had':'had'} no significant effect at ${R.al*100}%. `;
+ if(R.sep)it+='Some coefficients are very large, which usually means one variable predicts the outcome almost perfectly (separation); treat those estimates with caution. ';
+ if(!R.conv)it+='The estimation did not fully converge. ';
+ const rep=`A binary ${M.toLowerCase()} model of ${yn} (n = ${R.n}) was significant (LR χ²(${R.df}) = ${f(R.LR)}, ${pTxt(R.pLR)}; McFadden R² = ${f(R.mcf,3)}). ${[...pos,...neg].length?`${andJoin([...pos,...neg].map(e=>`${esc(e.n)} (dy/dx = ${f(e.v,3)}${stars(e.p)})`))} had significant ${[...pos,...neg].length>1?'effects':'effect'} on P(${yn} = 1)`:'No explanatory variable was significant'}.`.replace(/^(.*?)was significant \(/,sig?'$1was significant (':'$1was not significant (');
+ P.innerHTML=`<h2>Results <span>${M} · ${yn} · n = ${R.n}</span></h2><div class="res">
+ <div class="verdict" style="${sig?'':'background:#fef6e7'}"><i style="${sig?'':'background:var(--gold)'}">${sig?'✓':'–'}</i><div><b>${sig?'Model is significant':'Model is not significant'} (LR χ²(${R.df}) = ${f(R.LR)}, ${pTxt(R.pLR).replace('&lt;','<')})</b><span>${pos.length+neg.length} of ${R.me.length} variables significant at ${R.al*100}%</span></div></div>
+ <div class="stats"><div><small>Observations</small><b>${R.n}</b></div><div><small>McFadden R²</small><b>${f(R.mcf,3)}</b></div><div><small>Correctly predicted</small><b>${f(R.pc,1)}%</b></div><div><small>Log likelihood</small><b>${f(R.ll,2)}</b></div></div>
+ ${R.drop?`<p class="fn" style="margin:-8px 0 10px">${R.drop} row${R.drop>1?'s':''} with missing values left out.</p>`:''}
+ <h3>${mm}<button class="b" data-ct="lg_me">Copy table</button></h3>
+ <div class="scroll"><table class="out" id="lg_me"><thead><tr><th>Variable</th><th>dy/dx</th><th>SE</th><th>z</th><th>p</th><th>95% CI</th></tr></thead><tbody>
+ ${R.me.map(e=>`<tr><td>${esc(e.n)}${e.d?' <sup>(d)</sup>':''}</td><td><b>${f(e.v,4)}${stars(e.p)}</b></td><td>${f(e.se,4)}</td><td>${f(e.z,2)}</td><td>${fp(e.p)}</td><td>${f(e.lo,3)} to ${f(e.hi,3)}</td></tr>`).join('')}</tbody></table></div>
+ <p class="fn">(d) change in probability for a 0 to 1 change. Standard errors by the delta method. *** significant at 1%, ** at 5%, * at 10%.</p>
+ <h3>Coefficients<button class="b" data-ct="lg_co">Copy table</button></h3>
+ <div class="scroll"><table class="out" id="lg_co"><thead><tr><th>Variable</th><th>Coefficient</th><th>SE</th><th>z</th><th>p</th>${lg?'<th>Odds ratio</th><th>95% CI</th>':''}</tr></thead><tbody>
+ ${R.co.map(c=>`<tr><td>${esc(c.n)}</td><td><b>${f(c.b,4)}${stars(c.p)}</b></td><td>${f(c.se,4)}</td><td>${f(c.z,2)}</td><td>${fp(c.p)}</td>${lg?(c.n==='Constant'?'<td></td><td></td>':`<td>${f(c.or,3)}</td><td>${f(c.orl,3)} to ${f(c.orh,3)}</td>`):''}</tr>`).join('')}</tbody></table></div>
+ ${gHTML('lg',LCf,`<label>Graph<select data-g="type">${opt(0,lg?[['me','Marginal effects with 95% CI'],['or','Odds ratios with 95% CI']]:[['me','Marginal effects with 95% CI']])}</select></label>`)}
+ <h3>Model fit<button class="b" data-ct="lg_fit">Copy table</button></h3>
+ <div class="scroll"><table class="out" id="lg_fit"><tbody>
+ <tr><td>Observations</td><td>${R.n}</td></tr><tr><td>Share with ${yn} = 1</td><td>${f(R.ybar*100,1)}%</td></tr>
+ <tr><td>Log likelihood</td><td>${f(R.ll,3)}</td></tr><tr><td>Log likelihood, constant only</td><td>${f(R.ll0,3)}</td></tr>
+ <tr><td>LR χ² (df ${R.df})</td><td>${f(R.LR,3)}</td></tr><tr><td>p (LR χ²)</td><td>${fp(R.pLR)}</td></tr>
+ <tr><td>McFadden R²</td><td>${f(R.mcf,4)}</td></tr><tr><td>AIC</td><td>${f(R.aic,2)}</td></tr><tr><td>BIC</td><td>${f(R.bic,2)}</td></tr>
+ <tr><td>Correctly predicted (cut-off 0.5)</td><td>${f(R.pc,1)}%</td></tr></tbody></table></div>
+ <h3>Classification<button class="b" data-ct="lg_cl">Copy table</button></h3>
+ <div class="scroll"><table class="out fmt" id="lg_cl"><thead><tr><th>Observed \\ Predicted</th><th>0</th><th>1</th><th>Correct</th></tr></thead><tbody>
+ <tr><td>0</td><td>${R.tn}</td><td>${R.fp}</td><td>${f(100*R.tn/Math.max(1,R.tn+R.fp),1)}%</td></tr><tr><td>1</td><td>${R.fn}</td><td>${R.tp}</td><td>${f(100*R.tp/Math.max(1,R.tp+R.fn),1)}%</td></tr></tbody></table></div>
+ <h3>Interpretation</h3><p class="interp">${it}</p>
+ <h3>How to report<button class="b" data-cc="lg_rep">Copy</button></h3><p class="report" id="lg_rep">${rep}</p>
+ <div class="exp"><button class="b g" data-csv>Download results (CSV)</button><button class="b" data-prt>Print / save as PDF</button><button class="b" data-edit="lgL">Edit data</button></div>
+ ${citeHTML('lg',`A binary ${M.toLowerCase()} model was estimated by maximum likelihood and ${R.mode==='ame'?'average marginal effects':'marginal effects at the means'} were computed with delta-method standard errors using the Logit / Probit module of TE Lab v${CITE.ver} (Jagadeshwaran, 2026).`)}</div>`;
+ resWire(P,()=>saveFile(slug(R.yn)+'-'+R.m+'.csv',csvOf([[mm,'lg_me'],['Coefficients','lg_co'],['Model fit','lg_fit'],['Classification','lg_cl']])));
+ gWire('lg',LCf,lgSVG,()=>slug(R.yn)+'-'+R.m+'-'+LCf.type)}
+function lgSVG(W){const R=LRs,C=LCf;let o;
+ if(C.type==='or'&&R.m==='logit'){const c=R.co.slice(1);o={cats:c.map(x=>x.n),series:[{name:'Odds ratio',type:'dot',vals:c.map(x=>x.or),lab:c.map(x=>x.or.toFixed(+C.vdec)+stars(x.p)),lo:c.map(x=>x.orl),hi:c.map(x=>x.orh)}],ylab:'Odds ratio',ref:[{y:1,label:'No effect'}]}}
+ else o={cats:R.me.map(x=>x.n),series:[{name:'dy/dx',type:'bar',vals:R.me.map(x=>x.v),lo:R.me.map(x=>x.lo),hi:R.me.map(x=>x.hi),lab:R.me.map(x=>x.v.toFixed(+C.vdec)+stars(x.p))}],ylab:'Change in probability',ref:[]};
+ return xChart({...C,W,cats:o.cats,series:o.series,ref:o.ref,xlab:C.xlab.trim(),ylab:C.ylab.trim()||o.ylab})}
 
 /* ---------- Factorial RBD module ---------- */
 const FSAMPLE={a:{n:'Nitrogen',lv:['N0','N60','N120']},b:{n:'Variety',lv:['CO 51','ADT 45']},r:3,
@@ -749,7 +1122,7 @@ function fSVG(W){const C=FC,R=FR,AB=R.E[2],fs=+C.fs||12,H=+C.h||340,xA=C.x==='A'
  const yb=H-pb,y=v=>pt+(yb-pt)*(1-v/mx),x0=pl,x1=W-pr,gw=(x1-x0)/X.length;
  let g=`<rect width="${W}" height="${H}" fill="#fff"/>`;
  if(ttl)g+=`<text x="${W/2}" y="${fs*1.8}" font-size="${fs*1.35}" font-weight="700" text-anchor="middle" fill="#13233b">${esc(ttl)}</text>`;
- const yd=C.ydec==='auto'?Math.max(0,-Math.floor(Math.log10(st)+1e-9)):+C.ydec,tk=C.ticks?5:0;
+ const yd=C.ydec==='auto'?stepDec(st):+C.ydec,tk=C.ticks?5:0;
  for(let q=0;q*st<=mx+1e-9;q++){const v=q*st;g+=(C.grid&&v>0?`<line x1="${x0}" x2="${x1}" y1="${y(v)}" y2="${y(v)}" stroke="#e5ebf3"/>`:'')+(tk?`<line x1="${x0-tk}" x2="${x0}" y1="${y(v)}" y2="${y(v)}" stroke="#13233b"/>`:'')+`<text x="${x0-6-tk}" y="${y(v)+fs*.35}" font-size="${fs*.92}" text-anchor="end" fill="#5b6b82">${v.toFixed(yd)}</text>`}
  g+=`<line x1="${x0}" x2="${x1}" y1="${yb}" y2="${yb}" stroke="#13233b"/><line x1="${x0}" x2="${x0}" y1="${pt}" y2="${yb}" stroke="#13233b"/>`;
  const lab=i=>[(C.labels==='both'||C.labels==='values')?AB.means[i].toFixed(+C.vdec):'',(C.labels==='both'||C.labels==='letters')&&FO.dmrt?AB.letters[i]:''].filter(Boolean).join(' ');
@@ -1381,7 +1754,7 @@ function mkSVG(W){const C=MK.C,R=MK.res,r=R.per[MK.view],E=R.ent,n=E.length,K=MK
  else if(t==='ret'){ymaxAuto=1;yl='Retention probability';xl=K.ent}
  else {ymaxAuto=Math.max(...r.last,...r.ss)*100;yl='Share (%)';xl=K.ent}
  let mx=+C.ymax>0?+C.ymax:(t==='ret'?1:ymaxAuto*1.12);const st=niceStep(mx/5);mx=Math.ceil(mx/st-1e-9)*st;
- const yd=C.ydec==='auto'?Math.max(0,-Math.floor(Math.log10(st)+1e-9)):+C.ydec,y=v=>pt+(H-pt-pb)*(1-v/mx),x0=pl,x1=W-pr;
+ const yd=C.ydec==='auto'?stepDec(st):+C.ydec,y=v=>pt+(H-pt-pb)*(1-v/mx),x0=pl,x1=W-pr;
  let g=`<rect width="${W}" height="${H}" fill="#fff"/>`;if(ttl)g+=`<text x="${(x0+x1)/2}" y="${fs*1.8}" font-size="${fs*1.35}" font-weight="700" text-anchor="middle" fill="#13233b">${esc(ttl)}</text>`;
  for(let q=0;q*st<=mx+1e-9;q++){const v=q*st;g+=(C.grid&&v>0?`<line x1="${x0}" x2="${x1}" y1="${y(v)}" y2="${y(v)}" stroke="#e5ebf3"/>`:'')+(tk?`<line x1="${x0-tk}" x2="${x0}" y1="${y(v)}" y2="${y(v)}" stroke="#13233b"/>`:'')+`<text x="${x0-6-tk}" y="${y(v)+fs*.35}" font-size="${fs*.92}" text-anchor="end" fill="#5b6b82">${v.toFixed(yd)}</text>`}
  if(t==='line'){const nx=xs.length,xp=i=>x0+(x1-x0)*(nx===1?.5:i/(nx-1)),every=Math.max(1,Math.ceil(nx/Math.max(2,Math.floor((x1-x0)/(fs*3.6)))));
@@ -1408,8 +1781,9 @@ function mkSVG(W){const C=MK.C,R=MK.res,r=R.per[MK.view],E=R.ent,n=E.length,K=MK
 if(location.hash==='#rbd')open('rbd');
 else if(location.hash==='#crd')open('crd');
 else if(location.hash==='#fact')open('fact');
+else if(['#growth','#rca','#logit'].includes(location.hash))open(location.hash.slice(1));
 else if(location.hash==='#markov')open('markov');
-else{const q=new URLSearchParams(location.search).get('q');if(q){if(/factorial|interaction/i.test(q))open('fact');else if(/crd|completely/i.test(q))open('crd');else if(/anova|rbd|block|dmrt/i.test(q))open('rbd');else if(/markov|transition/i.test(q))open('markov');else{find.value=q;find.focus();renderPal()}}}
+else{const q=new URLSearchParams(location.search).get('q');if(q){if(/growth|cagr|instability|cuddy/i.test(q))open('growth');else if(/rca|comparative|balassa/i.test(q))open('rca');else if(/logit|probit|adoption/i.test(q))open('logit');else if(/factorial|interaction/i.test(q))open('fact');else if(/crd|completely/i.test(q))open('crd');else if(/anova|rbd|block|dmrt/i.test(q))open('rbd');else if(/markov|transition/i.test(q))open('markov');else{find.value=q;find.focus();renderPal()}}}
 }
 </script>
 </body>
