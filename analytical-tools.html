@@ -221,6 +221,9 @@ table.out{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeri
 #rcGrid th{white-space:normal;line-height:1.25;min-width:110px}
 .out th.c{text-align:center}
 #rc_t2 td,#lg_me td:last-child{white-space:nowrap}
+.out td.hl{font-weight:800;background:#e8f0fe;color:#0f2744}
+.out tr.kept td{font-weight:700}
+.cdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .lgx{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:8px}
 sup.sl{font-weight:800;color:var(--blue);font-size:11px;margin-left:2px}
 @media(max-width:760px){.fac{grid-template-columns:1fr 1fr}}
@@ -238,6 +241,7 @@ const IC={
  trade:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h15l-4-4M21 17H6l4 4"/></svg>',
  growth:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18"/><path d="M5 16l5-5 4 3 6-7"/></svg>',
  econ:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="17" r="2"/><circle cx="11" cy="11" r="2"/><circle cx="17" cy="14" r="2"/><circle cx="19" cy="6" r="2"/></svg>',
+ multi:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V14M9 20V14M4 14h5M6.5 14V8M15 20v-4M20 20v-4M15 16h5M17.5 16V8M6.5 8h11M12 8V3"/></svg>',
  impact:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20c3-6 6-9 10-9s7 3 10 9"/><path d="M12 11V3M8 6l4-3 4 3"/></svg>',
  research:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h6"/></svg>'};
 const TASKS=[
@@ -255,6 +259,9 @@ const TASKS=[
  {k:'econ',c:'#7c3aed',t:'Explain behaviour',d:'Household and farm-level models',m:[
    {id:'logit',ab:'LDV',n:'Logit / Probit',e:'Adoption models, marginal effects',s:'new'},
    {id:'tobit',ab:'TOB',n:'Tobit',e:'Censored outcomes',s:'soon'}]},
+ {k:'multi',c:'#0891b2',t:'Find patterns',d:'Many variables, many units',m:[
+   {id:'pca',ab:'PCA',n:'Principal component analysis',e:'KMO, varimax, scree, biplot',s:'new'},
+   {id:'cluster',ab:'CA',n:'Cluster analysis',e:'Ward, UPGMA, dendrogram',s:'new'}]},
  {k:'impact',c:'#15803d',t:'Assess impact',d:'Projects, schemes, sustainability',m:[
    {id:'watdimp',ab:'WD',n:'WatDIMP',e:'Watershed double difference',s:'live',url:'watdimp.html'},
    {id:'ghg',ab:'GHG',n:'Agri emissions',e:'Patra & Babu (2017)',s:'soon'},
@@ -298,7 +305,7 @@ function open(id){find.value='';pal.classList.remove('open');find.blur();const m
  $('#crumb').innerHTML=`<span>›</span><span>${esc(m.task)}</span><span>›</span><b>${esc(m.n)}</b>`;
  if(id==='rbd'||id==='crd'){useDesign(id);renderRBD();show('ws');try{location.hash=id}catch(e){}return}
  if(id==='fact'){renderFAC();show('ws');try{location.hash='fact'}catch(e){}return}
- const R2={growth:renderGR,rca:renderRCA,logit:renderLG};if(R2[id]){R2[id]();show('ws');try{location.hash=id}catch(e){}return}
+ const R2={growth:renderGR,rca:renderRCA,logit:renderLG,pca:renderPCA,cluster:renderCL};if(R2[id]){R2[id]();show('ws');try{location.hash=id}catch(e){}return}
  if(id==='markov'){renderMK();show('ws');try{location.hash='markov'}catch(e){}return}
  if(m.url){if(m.url.startsWith('http'))window.open(m.url,'_blank','noopener');else location.href=m.url;return}
  $('#ws').innerHTML=`<div class="soonbox"><span class="ab ${m.s==='soon'?'s':''}" style="margin:0 auto 12px;width:46px;height:40px">${m.ab}</span><h1>${esc(m.n)}</h1><p>${m.s==='live'?'':'Coming soon'}</p>${m.url?`<a class="b p" href="${m.url}"${m.url.startsWith('http')?' target="_blank" rel="noopener"':''}>Open</a> `:''}<button class="b" onclick="document.getElementById('goHome').click()">Back</button></div>`;show('ws');}
@@ -944,6 +951,209 @@ function lgSVG(W){const R=LRs,C=LCf;let o;
  if(C.type==='or'&&R.m==='logit'){const c=R.co.slice(1);o={cats:c.map(x=>x.n),series:[{name:'Odds ratio',type:'dot',vals:c.map(x=>x.or),lab:c.map(x=>x.or.toFixed(+C.vdec)+stars(x.p)),lo:c.map(x=>x.orl),hi:c.map(x=>x.orh)}],ylab:'Odds ratio',ref:[{y:1,label:'No effect'}]}}
  else o={cats:R.me.map(x=>x.n),series:[{name:'dy/dx',type:'bar',vals:R.me.map(x=>x.v),lo:R.me.map(x=>x.lo),hi:R.me.map(x=>x.hi),lab:R.me.map(x=>x.v.toFixed(+C.vdec)+stars(x.p))}],ylab:'Change in probability',ref:[]};
  return xChart({...C,W,cats:o.cats,series:o.series,ref:o.ref,xlab:C.xlab.trim(),ylab:C.ylab.trim()||o.ylab})}
+
+/* ---------- Multivariate: shared data, PCA, cluster analysis ---------- */
+const MSMP=[["G1","87.7","9.7","82","135","20.56","3.43"],["G2","89.3","11.8","86","140","21.73","4.28"],["G3","95.1","12.3","85","147","22.21","4.19"],["G4","86.4","11.1","81","133","21.27","3.84"],["G5","86.7","7.9","81","135","20.08","3.86"],["G6","85.1","10.2","81","157","22.43","4.09"],["G7","91.2","10.8","82","161","23.30","4.59"],["G8","81.8","9.7","81","154","22.90","4.08"],["G9","101.7","12.2","92","120","19.66","3.82"],["G10","91.1","11.9","83","128","19.85","3.56"],["G11","97.8","12.7","92","124","20.07","4.41"],["G12","97.5","12.9","93","113","20.88","3.94"],["G13","98.8","14.4","91","143","20.82","4.27"],["G14","98.6","10.7","86","134","21.86","4.34"],["G15","93.9","11.8","92","130","21.03","3.47"],["G16","98.6","11.6","93","126","18.77","4.07"],["G17","108.4","15.3","98","172","22.05","5.04"],["G18","100.6","15.5","92","163","22.02","4.76"],["G19","105.2","16.1","90","173","22.77","5.14"],["G20","106.5","13.1","92","143","20.82","4.61"],["G21","102.0","12.8","94","139","21.13","4.61"],["G22","96.3","13.4","95","135","20.97","4.19"],["G23","108.9","16.2","93","135","19.23","4.29"],["G24","103.1","14.0","89","144","21.54","4.59"]],MH=['Genotype','Plant height','Tillers','Days to flowering','Grains per panicle','1000-grain weight','Yield'];
+let MW={h:[...MH],v:MSMP.map(r=>[...r])},MSEL=null;
+function mvVars(){const H=MW.h.map((h,j)=>(h||'').trim()||'Column '+(j+1));if(!MSEL||MSEL.some(j=>j>=H.length||j<1))MSEL=H.map((_,j)=>j).filter(j=>j>0);return H}
+const MCFG=pane=>({id:'mvGrid',row:'Row',rows:'rows',col:'Variable',cols:'variables',addCol:true,headEdit:true,fixed:1,isText:j=>j===0,
+ dim:W=>`${W.v.length} units × ${W.h.length-1} variables`,newCol:W=>'Variable '+W.h.length,
+ sample:()=>{MW.h=[...MH];MW.v=MSMP.map(r=>[...r]);MSEL=null;pane.opts()},clear:()=>{MW.h=['Unit','Variable 1','Variable 2'];MW.v=Array.from({length:8},()=>['','','']);MSEL=null;pane.clear();pane.opts()},
+ onHead:()=>pane.opts(),
+ load:rows=>{const hd=wtHead(rows,j=>j>0);if(rows.length<3)return 'Need at least 3 rows.';const nc=Math.max(...rows.map(r=>r.length));
+  const firstNum=rows.every(r=>r[0]===''||isFinite(+String(r[0]).replace(/,/g,'')));
+  if(firstNum){MW.h=['Unit',...Array.from({length:nc},(_,j)=>hd&&hd[j]?hd[j]:'Variable '+(j+1))];MW.v=rows.map((r,i)=>['U'+(i+1),...Array.from({length:nc},(_,j)=>r[j]??'')])}
+  else{MW.h=Array.from({length:nc},(_,j)=>hd&&hd[j]?hd[j]:(j?'Variable '+j:'Unit'));MW.v=rows.map(r=>Array.from({length:nc},(_,j)=>r[j]??''))}
+  MSEL=null;pane.opts();return true}});
+function mvVarBoxes(id){const H=mvVars();return `<div><b style="font-size:13px;color:var(--navy)">Variables</b><div class="lgx" id="${id}">${H.map((h,j)=>j?`<label class="chk"><input type="checkbox" data-v="${j}" ${MSEL.includes(j)?'checked':''}> ${esc(h)}</label>`:'').join('')}</div></div>`}
+function mvBindBoxes(id){$('#'+id).onchange=()=>{MSEL=[...document.querySelectorAll('#'+id+' [data-v]:checked')].map(x=>+x.dataset.v)}}
+function mvData(minVars){const H=mvVars(),vs=MSEL.filter(j=>j<H.length);if(vs.length<minVars){wtErr(`Choose at least ${minVars} variables.`);return null}
+ const lab=[],X=[];let drop=0;for(let i=0;i<MW.v.length;i++){const r=MW.v[i];if(vs.every(j=>String(r[j]??'').trim()==='')&&String(r[0]??'').trim()==='')continue;
+  const x=vs.map(j=>wn(r[j]));const b=x.findIndex(v=>v!=null&&isNaN(v));if(b>=0){wtErr(`Row ${i+1}: "${r[vs[b]]}" in ${H[vs[b]]} is not a number.`);return null}
+  if(x.some(v=>v==null)){drop++;continue}X.push(x);lab.push(String(r[0]??'').trim()||'Row '+(i+1))}
+ const nm=vs.map(j=>H[j]);const sd=nm.map((_,j)=>{const c=X.map(r=>r[j]),m=c.reduce((a,b)=>a+b,0)/c.length;return Math.sqrt(c.reduce((a,b)=>a+(b-m)**2,0)/(c.length-1))});
+ const z=sd.findIndex(s=>!(s>0));if(X.length>1&&z>=0){wtErr(`${nm[z]} has no variation. Remove it from the analysis.`);return null}
+ return {X,lab,nm,drop}}
+function jacobi(A){const n=A.length,a=A.map(r=>[...r]),V=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?1:0));
+ for(let sw=0;sw<100;sw++){let off=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)off+=a[i][j]**2;if(off<1e-22)break;
+  for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){if(Math.abs(a[p][q])<1e-300)continue;const th=(a[q][q]-a[p][p])/(2*a[p][q]),t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
+   for(let k=0;k<n;k++){const akp=a[k][p],akq=a[k][q];a[k][p]=c*akp-s*akq;a[k][q]=s*akp+c*akq}
+   for(let k=0;k<n;k++){const apk=a[p][k],aqk=a[q][k];a[p][k]=c*apk-s*aqk;a[q][k]=s*apk+c*aqk}
+   for(let k=0;k<n;k++){const vkp=V[k][p],vkq=V[k][q];V[k][p]=c*vkp-s*vkq;V[k][q]=s*vkp+c*vkq}}}
+ const idx=a.map((_,i)=>i).sort((x,y)=>a[y][y]-a[x][x]);return {vals:idx.map(i=>a[i][i]),vecs:idx.map(i=>V.map(r=>r[i]))}}
+function varimax(L,maxIt=1000,tol=1e-8){const p=L.length,k=L[0].length;if(k<2)return L.map(r=>[...r]);const h=L.map(r=>Math.sqrt(r.reduce((a,b)=>a+b*b,0))),A=L.map((r,i)=>r.map(v=>v/h[i]));
+ let R=Array.from({length:k},(_,i)=>Array.from({length:k},(_,j)=>i===j?1:0)),d=0;
+ for(let it=0;it<maxIt;it++){const B=A.map(r=>R[0].map((_,j)=>r.reduce((s,v,c)=>s+v*R[c][j],0)));
+  const cs=B[0].map((_,j)=>B.reduce((s,r)=>s+r[j]**2,0)/p),M=B.map(r=>r.map((v,j)=>v**3-v*cs[j]));
+  const T=A[0].map((_,a)=>M[0].map((_,b)=>A.reduce((s,r,i)=>s+r[a]*M[i][b],0)));
+  const S=svdSym(T),Rn=S.U.map(r=>S.V[0].map((_,j)=>r.reduce((s,v,c)=>s+v*S.V[c][j],0)));R=Rn;const dn=S.s.reduce((a,b)=>a+b,0);if(dn<d*(1+tol))break;d=dn}
+ return A.map((r,i)=>R[0].map((_,j)=>h[i]*r.reduce((s,v,c)=>s+v*R[c][j],0)))}
+function svdSym(T){const k=T.length,TT=T.map((_,i)=>T.map((_,j)=>T[i].reduce((s,v,c)=>s+v*T[j][c],0))),E=jacobi(TT),s=E.vals.map(v=>Math.sqrt(Math.max(v,0)));
+ const U=T.map((_,i)=>E.vecs.map(v=>v[i])),TtU=E.vecs.map((u,j)=>T[0].map((_,c)=>T.reduce((a,r,i)=>a+r[c]*u[i],0)/(s[j]||1)));return {U,V:TtU,s}}
+/* ---- PCA ---- */
+let POp={mat:'cor',rule:'kaiser',k:2,rot:true},PRs=null;const PCf={...G0,type:'scree',cx:'0',cy:'1',comp:'0',legend:'none',h:360};
+function renderPCA(){$('#ws').innerHTML=`<div class="mhead"><span class="ab" style="width:46px;height:40px">PCA</span><div><h1>Principal component analysis</h1></div></div>
+ <div class="col"><section class="pane" id="pcL"></section><section class="pane" id="pcO"></section><section class="pane" id="right"></section></div>`;
+ wtPane($('#pcL'),MW,MCFG({opts:pcDrawOpts,clear:()=>{PRs=null;pcDrawRes()}}));pcDrawOpts();pcDrawRes()}
+function pcDrawOpts(){const P=$('#pcO');if(!P)return;mvVars();P.innerHTML=`<h2>Options</h2><div class="opts">${mvVarBoxes('pcV')}
+ <div class="orow" style="grid-template-columns:1.2fr 1.2fr .7fr auto">
+ <label>Analyse<select id="pcM"><option value="cor">Correlation matrix (standardised)</option><option value="cov">Covariance matrix</option></select></label>
+ <label>Components to keep<select id="pcR"><option value="kaiser">Eigenvalue above 1 (Kaiser)</option><option value="fixed">Fixed number</option></select></label>
+ <label>Number<input type="number" id="pcK" min="1" max="20" value="${POp.k}"></label>
+ <label class="chk" style="align-self:end;padding-bottom:10px"><input type="checkbox" id="pcRot" ${POp.rot?'checked':''}> Varimax rotation</label></div>
+ <div><button class="b p runb" id="pcRun">Run analysis</button></div></div>`;
+ $('#pcM').value=POp.mat;$('#pcR').value=POp.rule;$('#pcK').disabled=POp.rule!=='fixed';mvBindBoxes('pcV');
+ $('#pcM').onchange=e=>{POp.mat=e.target.value;if(PRs)pcRun()};$('#pcR').onchange=e=>{POp.rule=e.target.value;$('#pcK').disabled=POp.rule!=='fixed';if(PRs)pcRun()};
+ $('#pcK').onchange=e=>{POp.k=Math.max(1,+e.target.value||1);if(PRs)pcRun()};$('#pcRot').onchange=e=>{POp.rot=e.target.checked;if(PRs)pcRun()};
+ $('#pcRun').onclick=()=>{$('#msg').style.display='none';if(pcRun())$('#right').scrollIntoView({behavior:'smooth',block:'start'})}}
+function pcRun(){const D=mvData(2);if(!D)return false;const {X,lab,nm}=D,n=X.length,p=nm.length;if(n<3){wtErr('Need at least 3 complete rows.');return false}
+ const mu=nm.map((_,j)=>X.reduce((a,r)=>a+r[j],0)/n),sd=nm.map((_,j)=>Math.sqrt(X.reduce((a,r)=>a+(r[j]-mu[j])**2,0)/(n-1)));
+ const cor=POp.mat==='cor',Z=X.map(r=>r.map((v,j)=>(v-mu[j])/(cor?sd[j]:1)));
+ const S=nm.map((_,a)=>nm.map((_,b)=>Z.reduce((s,r)=>s+r[a]*r[b],0)/(n-1))),Rm=nm.map((_,a)=>nm.map((_,b)=>S[a][b]/(cor?1:sd[a]*sd[b])));
+ const E=jacobi(S),tot=E.vals.reduce((a,b)=>a+b,0);E.vecs=E.vecs.map(v=>{const m=v.reduce((a,b)=>Math.abs(b)>Math.abs(a)?b:a,0);return m<0?v.map(x=>-x):v});
+ const vals=E.vals.map(v=>Math.max(v,0)),mean=tot/p;let k=POp.rule==='fixed'?Math.min(POp.k,p):vals.filter(v=>v>(cor?1:mean)).length;k=Math.max(1,Math.min(k,p));
+ const L=nm.map((_,i)=>E.vecs.slice(0,k).map((v,j)=>v[i]*Math.sqrt(vals[j])/(cor?1:sd[i])));
+ const rot=POp.rot&&k>=2,RL0=rot?varimax(L):null,RL=RL0?(()=>{const sg=RL0[0].map((_,j)=>{const c=RL0.map(r=>r[j]);return c.reduce((a,b)=>Math.abs(b)>Math.abs(a)?b:a,0)<0?-1:1});return RL0.map(r=>r.map((v,j)=>v*sg[j]))})():null,h2=L.map(r=>r.reduce((a,b)=>a+b*b,0));
+ const scores=Z.map(r=>E.vecs.slice(0,Math.max(k,2)).map(v=>r.reduce((a,x,i)=>a+x*v[i],0)));
+ let kmo=null,bart=null;const Ri=n>p?invS(Rm):null;
+ if(Ri){let r2=0,a2=0;const msa=nm.map((_,i)=>{let ri=0,ai=0;nm.forEach((_,j)=>{if(i===j)return;const a=-Ri[i][j]/Math.sqrt(Ri[i][i]*Ri[j][j]);ri+=Rm[i][j]**2;ai+=a*a});r2+=ri;a2+=ai;return ri/(ri+ai)});
+  kmo={all:r2/(r2+a2),msa};const ev=jacobi(Rm).vals,ld=ev.reduce((a,v)=>a+Math.log(Math.max(v,1e-300)),0),chi=-(n-1-(2*p+5)/6)*ld,df=p*(p-1)/2;bart={chi,df,p:1-jStat.chisquare.cdf(chi,df)}}
+ PRs={nm,lab,n,p,k,cor,vals,pct:vals.map(v=>100*v/tot),vecs:E.vecs,L,RL,h2,scores,kmo,bart,drop:D.drop,rot};PCf.cx='0';PCf.cy='1';PCf.comp='0';pcDrawRes();return true}
+const kmoLab=v=>v>=.9?'marvellous':v>=.8?'meritorious':v>=.7?'middling':v>=.6?'mediocre':v>=.5?'miserable':'unacceptable';
+function pcDrawRes(){const P=$('#right');if(!P)return;if(!PRs){P.innerHTML=`<h2>Results</h2><div class="empty">No results yet</div>`;return}
+ const R=PRs,k=R.k,cum=R.pct.reduce((a,v,i)=>(a.push((a[i-1]||0)+v),a),[]),LL=R.rot?R.RL:R.L,pcN=j=>(R.rot?'RC':'PC')+(j+1);
+ const domi=LL[0].map((_,j)=>R.nm.map((n,i)=>[n,LL[i][j]]).filter(q=>Math.abs(q[1])>=.5).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])));
+ const rotPct=LL[0].map((_,j)=>100*LL.reduce((a,r)=>a+r[j]**2,0)/(R.cor?R.p:R.vals.reduce((a,b)=>a+b,0)));
+ let it=`${k} component${k>1?'s':''} ${R.cor?'with eigenvalues above 1 ':''}${POp.rule==='fixed'?'were kept':'were retained'}, together explaining ${f(cum[k-1],1)}% of the total variance. `;
+ it+=domi.map((d,j)=>d.length?`${pcN(j)} (${f(R.rot?rotPct[j]:R.pct[j],1)}%) is associated mainly with ${andJoin(d.map(q=>`${esc(q[0])} (${f(q[1],2)})`))}`:`${pcN(j)} has no loading of 0.5 or more`).join('; ')+'. ';
+ if(R.kmo)it+=`The KMO measure of sampling adequacy is ${f(R.kmo.all,3)} (${kmoLab(R.kmo.all)})${R.bart?`, and Bartlett's test of sphericity is ${R.bart.p<0.05?'significant':'not significant'} (χ²<sub>${R.bart.df}</sub> = ${f(R.bart.chi)}, ${pTxt(R.bart.p)})`:''}, so the data are ${R.kmo.all>=.6&&R.bart&&R.bart.p<.05?'suitable':'of doubtful suitability'} for PCA.`;
+ else it+='KMO and Bartlett tests need more rows than variables.';
+ const rep=`Principal component analysis of ${R.p} variables (n = ${R.n}) ${R.cor?'on the correlation matrix ':''}extracted ${k} component${k>1?'s':''} explaining ${f(cum[k-1],1)}% of the variance${R.kmo?` (KMO = ${f(R.kmo.all,3)}; Bartlett's χ²(${R.bart.df}) = ${f(R.bart.chi)}, ${pTxt(R.bart.p)})`:''}.${domi[0]&&domi[0].length?` The first ${R.rot?'rotated ':''}component was associated mainly with ${andJoin(domi[0].map(q=>esc(q[0].toLowerCase())))}.`:''}`;
+ const lt=(M,id,cap)=>`<div class="scroll"><table class="out fmt" id="${id}"><thead><tr><th>Variable</th>${M[0].map((_,j)=>`<th>${cap(j)}</th>`).join('')}<th>Communality</th></tr></thead><tbody>${R.nm.map((n,i)=>`<tr><td>${esc(n)}</td>${M[i].map(v=>`<td${Math.abs(v)>=.5?' class="hl"':''}>${f(v,3)}</td>`).join('')}<td>${f(R.h2[i],3)}</td></tr>`).join('')}</tbody></table></div>`;
+ const sk=Math.max(k,2);
+ P.innerHTML=`<h2>Results <span>${R.p} variables · n = ${R.n}</span></h2><div class="res">
+ <div class="verdict"><i>✓</i><div><b>${k} component${k>1?'s':''} explain ${f(cum[k-1],1)}% of the variance</b><span>${R.kmo?`KMO ${f(R.kmo.all,3)} (${kmoLab(R.kmo.all)})${R.bart?` · Bartlett χ²(${R.bart.df}) = ${f(R.bart.chi)}, ${pTxt(R.bart.p).replace('&lt;','<')}`:''}`:''}</span></div></div>
+ ${R.drop?`<p class="fn" style="margin:-8px 0 10px">${R.drop} row${R.drop>1?'s':''} with missing values left out.</p>`:''}
+ <h3>Eigenvalues and variance explained<button class="b" data-ct="pc_ev">Copy table</button></h3>
+ <div class="scroll"><table class="out" id="pc_ev"><thead><tr><th>Component</th><th>Eigenvalue</th><th>% of variance</th><th>Cumulative %</th></tr></thead><tbody>${R.vals.map((v,j)=>`<tr${j<k?' class="kept"':''}><td>PC${j+1}</td><td>${f(v,3)}</td><td>${f(R.pct[j],2)}</td><td>${f(cum[j],2)}</td></tr>`).join('')}</tbody></table></div>
+ ${R.rot?`<h3>Rotated loadings (varimax)<button class="b" data-ct="pc_rl">Copy table</button></h3>${lt(R.RL,'pc_rl',j=>`RC${j+1}<br><small>${f(rotPct[j],1)}%</small>`)}`:''}
+ <h3>${R.rot?'Unrotated loadings':'Component loadings'}<button class="b" data-ct="pc_l">Copy table</button></h3>${lt(R.L,'pc_l',j=>`PC${j+1}`)}
+ <p class="fn">Loadings are correlations between variables and components; values of 0.5 or more in absolute size are highlighted.</p>
+ ${gHTML('pc',PCf,`<label>Graph<select data-g="type">${opt(0,[['scree','Scree plot'],['var','Variance explained'],['biplot','Biplot'],['load','Loadings for one component']])}</select></label>
+ <label>X component<select data-g="cx">${R.vals.map((_,j)=>`<option value="${j}">PC${j+1}</option>`).join('')}</select></label><label>Y component<select data-g="cy">${R.vals.map((_,j)=>`<option value="${j}">PC${j+1}</option>`).join('')}</select></label>
+ <label>Component<select data-g="comp">${LL[0].map((_,j)=>`<option value="${j}">${pcN(j)}</option>`).join('')}</select></label>`)}
+ ${R.kmo?`<h3>Sampling adequacy<button class="b" data-ct="pc_kmo">Copy table</button></h3><div class="scroll"><table class="out" id="pc_kmo"><thead><tr><th>Variable</th><th>MSA</th></tr></thead><tbody>${R.nm.map((n,i)=>`<tr><td>${esc(n)}</td><td>${f(R.kmo.msa[i],3)}</td></tr>`).join('')}
+ <tr class="tot"><td>Overall KMO</td><td>${f(R.kmo.all,3)}</td></tr>${R.bart?`<tr><td>Bartlett χ² (df ${R.bart.df})</td><td>${f(R.bart.chi,2)}</td></tr><tr><td>p</td><td>${fp(R.bart.p)}</td></tr>`:''}</tbody></table></div>`:''}
+ <h3>Component scores<button class="b" data-ct="pc_sc">Copy table</button></h3>
+ <div class="scroll" style="max-height:360px"><table class="out" id="pc_sc"><thead><tr><th>Unit</th>${Array.from({length:sk},(_,j)=>`<th>PC${j+1}</th>`).join('')}</tr></thead><tbody>${R.lab.map((l,i)=>`<tr><td>${esc(l)}</td>${R.scores[i].map(v=>`<td>${f(v,3)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <h3>Interpretation</h3><p class="interp">${it}</p>
+ <h3>How to report<button class="b" data-cc="pc_rep">Copy</button></h3><p class="report" id="pc_rep">${rep}</p>
+ <div class="exp"><button class="b g" data-csv>Download results (CSV)</button><button class="b" data-prt>Print / save as PDF</button><button class="b" data-edit="pcL">Edit data</button></div>
+ ${citeHTML('pc',`Principal component analysis ${R.cor?'on the correlation matrix ':''}was carried out${R.rot?' with varimax rotation of the retained components':''} using the PCA module of TE Lab v${CITE.ver} (Jagadeshwaran, 2026).`)}</div>`;
+ resWire(P,()=>saveFile('pca.csv',csvOf([['Eigenvalues','pc_ev'],...(R.rot?[['Rotated loadings','pc_rl']]:[]),['Loadings','pc_l'],...(R.kmo?[['Sampling adequacy','pc_kmo']]:[]),['Component scores','pc_sc']])));
+ gWire('pc',PCf,pcSVG,()=>'pca-'+PCf.type,ed=>{const t=PCf.type;[['cx','biplot'],['cy','biplot'],['comp','load']].forEach(([k,ty])=>{const s=ed.querySelector(`[data-g=${k}]`);s.disabled=t!==ty;s.closest('label').style.opacity=s.disabled?.45:1})})}
+function pcSVG(W){const R=PRs,C=PCf,LL=R.rot?R.RL:R.L;
+ if(C.type==='scree')return xChart({...C,W,cats:R.vals.map((_,j)=>'PC'+(j+1)),series:[{name:'Eigenvalue',vals:R.vals,showLab:true}],ref:R.cor?[{y:1,label:'Eigenvalue = 1'}]:[],xlab:C.xlab.trim()||'Component',ylab:C.ylab.trim()||'Eigenvalue'});
+ if(C.type==='var'){const cum=R.pct.reduce((a,v,i)=>(a.push((a[i-1]||0)+v),a),[]);return xChart({...C,W,legend:C.legend==='none'?'top':C.legend,cats:R.vals.map((_,j)=>'PC'+(j+1)),series:[{name:'% of variance',type:'bar',vals:R.pct},{name:'Cumulative %',vals:cum}],xlab:C.xlab.trim()||'Component',ylab:C.ylab.trim()||'Variance explained (%)'})}
+ if(C.type==='load'){const j=Math.min(+C.comp,LL[0].length-1);return xChart({...C,W,cats:R.nm,series:[{name:'Loading',type:'bar',vals:LL.map(r=>r[j])}],xlab:C.xlab.trim(),ylab:C.ylab.trim()||`Loading on ${(R.rot?'RC':'PC')+(j+1)}`})}
+ return pcBiplot(W)}
+function pcBiplot(W){const R=PRs,C=PCf,a=Math.min(+C.cx,R.vals.length-1),b=Math.min(+C.cy,R.vals.length-1),fs=+C.fs||12,H=+C.h||360,pal=GPAL[C.pal]||GPAL.blue;
+ const sc=R.scores.map(r=>[r[a]??0,r[b]??0]),ld=R.vecs[a].map((_,i)=>[R.vecs[a][i]*Math.sqrt(R.vals[a]),R.vecs[b][i]*Math.sqrt(R.vals[b])]);
+ const sm=Math.max(...sc.flat().map(Math.abs))||1,lm=Math.max(...ld.flat().map(Math.abs))||1,f2=sm/lm*0.85,ttl=C.title.trim();
+ const pt=(ttl?fs*2.6:14)+4,pb=fs*3.4,pl=fs*4.4,pr=16,x0=pl,x1=W-pr,y0=pt,y1=H-pb,ext=sm*1.15,X=v=>x0+(x1-x0)*(v+ext)/(2*ext),Y=v=>y1-(y1-y0)*(v+ext)/(2*ext);
+ let g=`<rect width="${W}" height="${H}" fill="#fff"/>`;if(ttl)g+=`<text x="${W/2}" y="${fs*1.8}" font-size="${fs*1.35}" font-weight="700" text-anchor="middle" fill="#13233b">${esc(ttl)}</text>`;
+ const st=niceStep(ext/2.5),yd=stepDec(st);for(let v=-Math.floor(ext/st)*st;v<=ext+1e-9;v+=st){if(C.grid)g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${y0}" y2="${y1}" stroke="#eef2f7"/><line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eef2f7"/>`;
+  g+=`<text x="${X(v)}" y="${y1+fs*1.3}" font-size="${fs*.85}" text-anchor="middle" fill="#5b6b82">${v.toFixed(yd)}</text><text x="${x0-6}" y="${Y(v)+fs*.35}" font-size="${fs*.85}" text-anchor="end" fill="#5b6b82">${v.toFixed(yd)}</text>`}
+ g+=`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="none" stroke="#13233b"/><line x1="${X(0)}" x2="${X(0)}" y1="${y0}" y2="${y1}" stroke="#9aa9bd" stroke-dasharray="4 3"/><line x1="${x0}" x2="${x1}" y1="${Y(0)}" y2="${Y(0)}" stroke="#9aa9bd" stroke-dasharray="4 3"/>`;
+ sc.forEach((q,i)=>{g+=`<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="${fs*.28}" fill="${pal[1]}"/>`;if(C.labels!=='off')g+=`<text x="${X(q[0])+fs*.45}" y="${Y(q[1])-fs*.3}" font-size="${fs*.78}" fill="#334155">${esc(R.lab[i])}</text>`});
+ ld.forEach((q,i)=>{const ex=X(q[0]*f2),ey=Y(q[1]*f2),ang=Math.atan2(ey-Y(0),ex-X(0)),hl=fs*.7;g+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${ex}" y2="${ey}" stroke="${pal[0]}" stroke-width="1.8"/><path d="M${ex} ${ey}L${ex-hl*Math.cos(ang-0.4)} ${ey-hl*Math.sin(ang-0.4)}L${ex-hl*Math.cos(ang+0.4)} ${ey-hl*Math.sin(ang+0.4)}Z" fill="${pal[0]}"/>`;
+  g+=`<text x="${ex+Math.cos(ang)*fs*.6}" y="${ey+Math.sin(ang)*fs*.6+fs*.35}" font-size="${fs*.88}" font-weight="700" text-anchor="${Math.cos(ang)<-.2?'end':Math.cos(ang)>.2?'start':'middle'}" fill="${pal[0]}">${esc(R.nm[i])}</text>`});
+ g+=`<text x="${(x0+x1)/2}" y="${H-fs*.6}" font-size="${fs}" font-weight="600" text-anchor="middle" fill="#13233b">${esc(C.xlab.trim()||`PC${a+1} (${f(R.pct[a],1)}%)`)}</text><text transform="translate(${fs*1.2} ${(y0+y1)/2}) rotate(-90)" font-size="${fs}" font-weight="600" text-anchor="middle" fill="#13233b">${esc(C.ylab.trim()||`PC${b+1} (${f(R.pct[b],1)}%)`)}</text>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Arial, Helvetica, sans-serif">${g}</svg>`}
+/* ---- Cluster analysis ---- */
+let KOp={std:true,link:'ward',dist:'euc',k:0},KRs=null;const KCf={title:'',pal:'mixed',fs:12,cut:true,lw:'2',h:400};
+function renderCL(){$('#ws').innerHTML=`<div class="mhead"><span class="ab" style="width:46px;height:40px">CA</span><div><h1>Cluster analysis</h1></div></div>
+ <div class="col"><section class="pane" id="clL"></section><section class="pane" id="clO"></section><section class="pane" id="right"></section></div>`;
+ wtPane($('#clL'),MW,MCFG({opts:clDrawOpts,clear:()=>{KRs=null;clDrawRes()}}));clDrawOpts();clDrawRes()}
+function clDrawOpts(){const P=$('#clO');if(!P)return;mvVars();P.innerHTML=`<h2>Options</h2><div class="opts">${mvVarBoxes('clV')}
+ <div class="orow" style="grid-template-columns:1.2fr 1.2fr .8fr auto">
+ <label>Linkage<select id="clLk"><option value="ward">Ward</option><option value="average">Average (UPGMA)</option><option value="complete">Complete</option><option value="single">Single</option></select></label>
+ <label>Distance<select id="clD"><option value="euc">Euclidean</option><option value="sq">Squared Euclidean</option><option value="man">Manhattan</option></select></label>
+ <label>Clusters<select id="clK"><option value="0">Suggested</option>${Array.from({length:9},(_,i)=>`<option value="${i+2}">${i+2}</option>`).join('')}</select></label>
+ <label class="chk" style="align-self:end;padding-bottom:10px"><input type="checkbox" id="clS" ${KOp.std?'checked':''}> Standardise variables</label></div>
+ <div><button class="b p runb" id="clRun">Run analysis</button></div></div>`;
+ $('#clLk').value=KOp.link;$('#clD').value=KOp.dist;$('#clK').value=String(KOp.k);mvBindBoxes('clV');const dd=()=>{$('#clD').disabled=KOp.link==='ward';if(KOp.link==='ward')$('#clD').value='euc'};dd();
+ $('#clLk').onchange=e=>{KOp.link=e.target.value;if(KOp.link==='ward')KOp.dist='euc';dd();if(KRs)clRun()};$('#clD').onchange=e=>{KOp.dist=e.target.value;if(KRs)clRun()};
+ $('#clK').onchange=e=>{KOp.k=+e.target.value;if(KRs)clRun()};$('#clS').onchange=e=>{KOp.std=e.target.checked;if(KRs)clRun()};
+ $('#clRun').onclick=()=>{$('#msg').style.display='none';if(clRun())$('#right').scrollIntoView({behavior:'smooth',block:'start'})}}
+function clRun(){const D=mvData(1);if(!D)return false;const {X,lab,nm}=D,n=X.length;if(n<3){wtErr('Need at least 3 complete rows.');return false}
+ const mu=nm.map((_,j)=>X.reduce((a,r)=>a+r[j],0)/n),sd=nm.map((_,j)=>Math.sqrt(X.reduce((a,r)=>a+(r[j]-mu[j])**2,0)/(n-1)));
+ const Z=KOp.std?X.map(r=>r.map((v,j)=>(v-mu[j])/sd[j])):X.map(r=>[...r]);
+ const dist=(a,b)=>{let s=0;for(let j=0;j<a.length;j++){const d=a[j]-b[j];s+=KOp.dist==='man'?Math.abs(d):d*d}return KOp.dist==='euc'?Math.sqrt(s):s};
+ const ward=KOp.link==='ward',base=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>{const e=Math.sqrt(Z[i].reduce((s,v,c)=>s+(v-Z[j][c])**2,0));return ward?e*e:dist(Z[i],Z[j])}));
+ const Dm=base.map(r=>[...r]),act=new Set(Array.from({length:n},(_,i)=>i)),size=Array(n).fill(1),id=Array.from({length:n},(_,i)=>i),merges=[];let nid=n;
+ while(act.size>1){let bi=-1,bj=-1,bd=Infinity;const A=[...act];for(let x=0;x<A.length;x++)for(let y=x+1;y<A.length;y++){const d=Dm[A[x]][A[y]];if(d<bd-1e-12){bd=d;bi=A[x];bj=A[y]}}
+  const ni=size[bi],nj=size[bj];merges.push({a:id[bi],b:id[bj],h:ward?Math.sqrt(Math.max(bd,0)):bd,n:ni+nj});
+  for(const k of act){if(k===bi||k===bj)continue;const nk=size[k],dik=Dm[bi][k],djk=Dm[bj][k];let v;
+   if(KOp.link==='single')v=Math.min(dik,djk);else if(KOp.link==='complete')v=Math.max(dik,djk);else if(KOp.link==='average')v=(ni*dik+nj*djk)/(ni+nj);
+   else v=((ni+nk)*dik+(nj+nk)*djk-nk*bd)/(ni+nj+nk);Dm[bi][k]=Dm[k][bi]=v}
+  act.delete(bj);size[bi]=ni+nj;id[bi]=nid++}
+ const hs=merges.map(m=>m.h);let kSug=2,best=-1;for(let i=0;i<n-2;i++){const k=n-1-i;if(k<2||k>Math.min(8,n-1))continue;const gap=hs[i+1]-hs[i];if(gap>best){best=gap;kSug=k}}
+ const k=Math.min(KOp.k||kSug,n-1);
+ const kids={};merges.forEach((m,i)=>kids[n+i]=[m.a,m.b]);const order=[];const walk=x=>{if(x<n)order.push(x);else{walk(kids[x][0]);walk(kids[x][1])}};walk(2*n-2);
+ const par=Array.from({length:2*n-1},(_,i)=>i),fd=x=>par[x]===x?x:(par[x]=fd(par[x]));merges.slice(0,n-k).forEach((m,i)=>{par[fd(m.a)]=n+i;par[fd(m.b)]=n+i});
+ const root=order.map(i=>fd(i)),lab2={};let c=0;root.forEach(r=>{if(!(r in lab2))lab2[r]=++c});const memb=Array(n);order.forEach((i,q)=>memb[i]=lab2[root[q]]);
+ const cl=Array.from({length:k},(_,j)=>Array.from({length:n},(_,i)=>i).filter(i=>memb[i]===j+1));
+ const ed=(i,j)=>Math.sqrt(Z[i].reduce((s,v,c)=>s+(v-Z[j][c])**2,0));
+ const dmat=cl.map((A,a)=>cl.map((B,b)=>{let s=0,m=0;if(a===b){for(let x=0;x<A.length;x++)for(let y=x+1;y<A.length;y++){s+=ed(A[x],A[y]);m++}}else{for(const x of A)for(const y of B){s+=ed(x,y);m++}}return m?s/m:0}));
+ const means=cl.map(A=>nm.map((_,j)=>A.reduce((s,i)=>s+X[i][j],0)/A.length));
+ KRs={nm,lab,n,k,kSug,merges,order,memb,cl,dmat,means,mu,drop:D.drop,link:KOp.link,dist:ward?'euc':KOp.dist,std:KOp.std};clDrawRes();return true}
+const LKN={ward:'Ward',average:'average (UPGMA)',complete:'complete',single:'single'},DSN={euc:'Euclidean',sq:'squared Euclidean',man:'Manhattan'};
+function clDrawRes(){const P=$('#right');if(!P)return;if(!KRs){P.innerHTML=`<h2>Results</h2><div class="empty">No results yet</div>`;return}
+ const R=KRs,sizes=R.cl.map(c=>c.length),pal=GPAL[KCf.pal]||GPAL.mixed;
+ const far=(()=>{let b=[0,1,-1];for(let a=0;a<R.k;a++)for(let c=a+1;c<R.k;c++)if(R.dmat[a][c]>b[2])b=[a,c,R.dmat[a][c]];return b})();
+ const hi=R.nm.map((n,j)=>{const m=R.means.map(r=>r[j]);return {n,hi:m.indexOf(Math.max(...m)),lo:m.indexOf(Math.min(...m))}});
+ let it=`${R.link==='ward'?'Ward':'Hierarchical'} clustering of ${R.n} units on ${R.nm.length} ${R.std?'standardised ':''}variable${R.nm.length>1?'s':''} gives ${R.k} clusters${KOp.k?'':' (the largest jump in fusion distance)'} of sizes ${andJoin(sizes.map(String))}. `;
+ it+=R.cl.map((c,j)=>{const t=hi.filter(h=>h.hi===j).map(h=>esc(h.n.toLowerCase())),l=hi.filter(h=>h.lo===j).map(h=>esc(h.n.toLowerCase()));return `Cluster ${j+1} (${c.length})${t.length?` has the highest mean for ${andJoin(t)}`:''}${t.length&&l.length?' and':''}${l.length?`${t.length?' the':' has the'} lowest for ${andJoin(l)}`:''}${!t.length&&!l.length?' is intermediate':''}`}).join('; ')+'. ';
+ if(R.k>1)it+=`Clusters ${far[0]+1} and ${far[1]+1} are the most distant (mean distance ${f(far[2],2)}), so crosses between their members are the most divergent.`;
+ const rep=`Hierarchical cluster analysis (${LKN[R.link]} linkage, ${DSN[R.dist]} distance${R.std?', standardised variables':''}) grouped the ${R.n} units into ${R.k} clusters of ${andJoin(sizes.map(String))} members.`;
+ P.innerHTML=`<h2>Results <span>${R.n} units · ${R.nm.length} variables</span></h2><div class="res">
+ <div class="verdict"><i>✓</i><div><b>${R.k} clusters (${sizes.join(', ')} members)</b><span>${LKN[R.link][0].toUpperCase()+LKN[R.link].slice(1)} linkage · ${DSN[R.dist]} distance${KOp.k?` · suggested: ${R.kSug}`:''}</span></div></div>
+ ${R.drop?`<p class="fn" style="margin:-8px 0 10px">${R.drop} row${R.drop>1?'s':''} with missing values left out.</p>`:''}
+ <h3>Cluster membership<button class="b" data-ct="cl_m">Copy table</button></h3>
+ <div class="scroll"><table class="out" id="cl_m"><thead><tr><th>Cluster</th><th>Size</th><th>Members</th></tr></thead><tbody>${R.cl.map((c,j)=>`<tr><td><span class="cdot" style="background:${pal[j%pal.length]}"></span>${j+1}</td><td>${c.length}</td><td style="white-space:normal">${c.map(i=>esc(R.lab[i])).join(', ')}</td></tr>`).join('')}</tbody></table></div>
+ <h3>Dendrogram<button class="b" id="clpng">Download PNG</button><button class="b" id="clsvg" style="margin-left:0">SVG</button></h3>
+ <div id="clChart" class="chartbox" role="img" aria-label="Dendrogram"></div>
+ <details class="gedit"><summary>Edit graph</summary><div class="gform"><label>Title<input type="text" data-g="title" value="${esc(KCf.title)}"></label>
+ <label>Colours<select data-g="pal">${opt(0,[['mixed','Mixed'],['blue','Blues'],['green','Greens'],['grey','Greys']])}</select></label>
+ <label>Line width<select data-g="lw">${opt(0,['1','1.5','2','3'])}</select></label><label>Font size<input type="number" min="8" max="20" data-g="fs" value="${KCf.fs}"></label>
+ <div class="gchk"><label class="chk"><input type="checkbox" data-g="cut" ${KCf.cut?'checked':''}> Cut line</label></div></div></details>
+ <h3>Cluster means<button class="b" data-ct="cl_mu">Copy table</button></h3>
+ <div class="scroll"><table class="out fmt" id="cl_mu"><thead><tr><th>Variable</th>${R.cl.map((_,j)=>`<th>Cluster ${j+1}</th>`).join('')}<th>Overall</th></tr></thead><tbody>${R.nm.map((n,v)=>`<tr><td>${esc(n)}</td>${R.means.map((m,j)=>`<td${hi[v].hi===j&&R.k>1?' class="hl"':''}>${f(m[v],2)}</td>`).join('')}<td>${f(R.mu[v],2)}</td></tr>`).join('')}</tbody></table></div>
+ <p class="fn">Highest cluster mean for each variable highlighted.</p>
+ <h3>Average intra- and inter-cluster distances<button class="b" data-ct="cl_d">Copy table</button></h3>
+ <div class="scroll"><table class="out fmt" id="cl_d"><thead><tr><th>Cluster</th>${R.cl.map((_,j)=>`<th>${j+1}</th>`).join('')}</tr></thead><tbody>${R.dmat.map((r,a)=>`<tr><td>${a+1}</td>${r.map((v,b)=>`<td${a===b?' class="mg"':''}>${b<a?'':f(v,3)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <p class="fn">Euclidean distance${R.std?' on standardised variables':''}; diagonal = average distance within the cluster.</p>
+ <h3>Agglomeration schedule<button class="b" data-ct="cl_ag">Copy table</button></h3>
+ <div class="scroll" style="max-height:320px"><table class="out" id="cl_ag"><thead><tr><th>Stage</th><th>Joined</th><th>With</th><th>Distance</th><th>Size</th></tr></thead><tbody>${R.merges.map((m,i)=>`<tr><td>${i+1}</td><td>${m.a<R.n?esc(R.lab[m.a]):'Stage '+(m.a-R.n+1)}</td><td>${m.b<R.n?esc(R.lab[m.b]):'Stage '+(m.b-R.n+1)}</td><td>${f(m.h,4)}</td><td>${m.n}</td></tr>`).join('')}</tbody></table></div>
+ <h3>Interpretation</h3><p class="interp">${it}</p>
+ <h3>How to report<button class="b" data-cc="cl_rep">Copy</button></h3><p class="report" id="cl_rep">${rep}</p>
+ <div class="exp"><button class="b g" data-csv>Download results (CSV)</button><button class="b" data-prt>Print / save as PDF</button><button class="b" data-edit="clL">Edit data</button></div>
+ ${citeHTML('cl',`Hierarchical cluster analysis was carried out with ${LKN[R.link]} linkage on ${DSN[R.dist]} distances${R.std?' of standardised variables':''} using the Cluster analysis module of TE Lab v${CITE.ver} (Jagadeshwaran, 2026).`)}</div>`;
+ resWire(P,()=>saveFile('cluster-analysis.csv',csvOf([['Cluster membership','cl_m'],['Cluster means','cl_mu'],['Distances','cl_d'],['Agglomeration schedule','cl_ag']])));
+ gWire('cl',KCf,clSVG,()=>'dendrogram')}
+function clSVG(W){const R=KRs,C=KCf,fs=+C.fs||12,n=R.n,pal=GPAL[C.pal]||GPAL.mixed,ttl=(C.title||'').trim(),rowH=Math.max(fs*1.35,14),maxL=Math.max(...R.lab.map(l=>l.length));
+ const pt=(ttl?fs*2.6:12)+6,pb=fs*3,H=Math.round(pt+pb+rowH*n),lx=Math.min(W*.3,maxL*fs*.6+10),x0=lx+8,x1=W-16,hm=Math.max(...R.merges.map(m=>m.h))||1,X=h=>x0+(x1-x0)*h/(hm*1.05);C.h=H;
+ const pos={},Y={},Hh={},cl={};R.order.forEach((i,q)=>{Y[i]=pt+rowH*(q+.5);Hh[i]=0;cl[i]=R.memb[i]});
+ let g=`<rect width="${W}" height="${H}" fill="#fff"/>`;if(ttl)g+=`<text x="${W/2}" y="${fs*1.8}" font-size="${fs*1.35}" font-weight="700" text-anchor="middle" fill="#13233b">${esc(ttl)}</text>`;
+ const lw=+C.lw||2;R.merges.forEach((m,i)=>{const id=n+i,a=m.a,b=m.b,ca=cl[a]===cl[b]?cl[a]:0;Y[id]=(Y[a]+Y[b])/2;Hh[id]=m.h;cl[id]=ca;const col=ca?pal[(ca-1)%pal.length]:'#64748b';
+  const ka=cl[a]?pal[(cl[a]-1)%pal.length]:'#64748b',kb=cl[b]?pal[(cl[b]-1)%pal.length]:'#64748b';
+  g+=`<path d="M${X(Hh[a])} ${Y[a]}H${X(m.h)}" stroke="${ka}" stroke-width="${lw}" fill="none"/><path d="M${X(Hh[b])} ${Y[b]}H${X(m.h)}" stroke="${kb}" stroke-width="${lw}" fill="none"/><path d="M${X(m.h)} ${Y[a]}V${Y[b]}" stroke="${col}" stroke-width="${lw}" fill="none"/>`});
+ R.order.forEach(i=>{g+=`<text x="${lx}" y="${Y[i]+fs*.32}" font-size="${fs*.85}" text-anchor="end" fill="${pal[(R.memb[i]-1)%pal.length]}" font-weight="600">${esc(R.lab[i])}</text>`});
+ const st=niceStep(hm*1.05/5),yd=stepDec(st);g+=`<line x1="${x0}" x2="${x1}" y1="${H-pb+4}" y2="${H-pb+4}" stroke="#13233b"/>`;for(let v=0;v<=hm*1.05+1e-9;v+=st)g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${H-pb+4}" y2="${H-pb+9}" stroke="#13233b"/><text x="${X(v)}" y="${H-pb+9+fs}" font-size="${fs*.85}" text-anchor="middle" fill="#5b6b82">${v.toFixed(yd)}</text>`;
+ g+=`<text x="${(x0+x1)/2}" y="${H-fs*.4}" font-size="${fs*.95}" font-weight="600" text-anchor="middle" fill="#13233b">${R.link==='ward'?'Ward distance':'Distance'}</text>`;
+ if(C.cut&&R.k>1){const h1=R.merges[n-R.k-1]?R.merges[n-R.k-1].h:0,h2=R.merges[n-R.k].h,cx=X((h1+h2)/2);g+=`<line x1="${cx}" x2="${cx}" y1="${pt-4}" y2="${H-pb+4}" stroke="#dc2626" stroke-dasharray="6 4" stroke-width="1.4"/>`}
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Arial, Helvetica, sans-serif">${g}</svg>`}
 
 /* ---------- Factorial RBD module ---------- */
 const FSAMPLE={a:{n:'Nitrogen',lv:['N0','N60','N120']},b:{n:'Variety',lv:['CO 51','ADT 45']},r:3,
@@ -1781,9 +1991,9 @@ function mkSVG(W){const C=MK.C,R=MK.res,r=R.per[MK.view],E=R.ent,n=E.length,K=MK
 if(location.hash==='#rbd')open('rbd');
 else if(location.hash==='#crd')open('crd');
 else if(location.hash==='#fact')open('fact');
-else if(['#growth','#rca','#logit'].includes(location.hash))open(location.hash.slice(1));
+else if(['#growth','#rca','#logit','#pca','#cluster'].includes(location.hash))open(location.hash.slice(1));
 else if(location.hash==='#markov')open('markov');
-else{const q=new URLSearchParams(location.search).get('q');if(q){if(/growth|cagr|instability|cuddy/i.test(q))open('growth');else if(/rca|comparative|balassa/i.test(q))open('rca');else if(/logit|probit|adoption/i.test(q))open('logit');else if(/factorial|interaction/i.test(q))open('fact');else if(/crd|completely/i.test(q))open('crd');else if(/anova|rbd|block|dmrt/i.test(q))open('rbd');else if(/markov|transition/i.test(q))open('markov');else{find.value=q;find.focus();renderPal()}}}
+else{const q=new URLSearchParams(location.search).get('q');if(q){if(/pca|principal|component|biplot/i.test(q))open('pca');else if(/cluster|dendrogram|ward/i.test(q))open('cluster');else if(/growth|cagr|instability|cuddy/i.test(q))open('growth');else if(/rca|comparative|balassa/i.test(q))open('rca');else if(/logit|probit|adoption/i.test(q))open('logit');else if(/factorial|interaction/i.test(q))open('fact');else if(/crd|completely/i.test(q))open('crd');else if(/anova|rbd|block|dmrt/i.test(q))open('rbd');else if(/markov|transition/i.test(q))open('markov');else{find.value=q;find.focus();renderPal()}}}
 }
 </script>
 </body>
