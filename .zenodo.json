@@ -1,13 +1,13 @@
 {
   "title": "TE Lab: browser-based analysis modules for agricultural economics research",
   "upload_type": "software",
-  "description": "<p>TE Lab is the research workspace of Tech Economist (https://www.techeconomist.in/analytical-tools.html). It provides browser-based analysis modules for agricultural economics and agricultural research, including Randomized Block Design, Completely Randomized Design and two-factor Factorial RBD analysis (ANOVA, critical difference, DMRT), Markov chain trade analysis, growth and instability (CAGR, Cuddy-Della Valle index), revealed comparative advantage, logit and probit models, experimental design (AgRes Suite), watershed impact assessment (WatDIMP) and citation tools. Modules run in the web browser without installation.</p><p>The WatDIMP module was co-developed with D. Suresh Kumar and A. Raviraj.</p>",
+  "description": "<p>TE Lab is the research workspace of Tech Economist (https://www.techeconomist.in/analytical-tools.html). It provides browser-based analysis modules for agricultural economics and agricultural research, including Randomized Block Design, Completely Randomized Design and two-factor Factorial RBD analysis (ANOVA, critical difference, DMRT), Markov chain trade analysis, growth and instability (CAGR, Cuddy-Della Valle index), revealed comparative advantage, logit and probit models, principal component analysis, cluster analysis, experimental design (AgRes Suite), watershed impact assessment (WatDIMP) and citation tools. Modules run in the web browser without installation.</p><p>The WatDIMP module was co-developed with D. Suresh Kumar and A. Raviraj.</p>",
   "creators": [
     {"name": "Jagadeshwaran, P.", "affiliation": "Tech Economist, Coimbatore"}
   ],
   "license": "cc-by-nc-nd-4.0",
   "access_right": "open",
   "keywords": ["agricultural economics", "agricultural statistics", "design of experiments", "ANOVA", "DMRT", "Markov chain", "trade analysis", "web application", "India"],
-  "version": "1.3.0",
+  "version": "1.4.0",
   "language": "eng"
 }
