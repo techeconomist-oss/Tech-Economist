@@ -719,7 +719,8 @@ const slug=s=>(s||'chart').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|
 function olsT(x,yv){const n=x.length,mx=x.reduce((a,b)=>a+b,0)/n,my=yv.reduce((a,b)=>a+b,0)/n;let sxx=0,sxy=0,syy=0;for(let i=0;i<n;i++){sxx+=(x[i]-mx)**2;sxy+=(x[i]-mx)*(yv[i]-my);syy+=(yv[i]-my)**2}
  const b=sxy/sxx,a=my-b*mx,sse=Math.max(0,syy-b*sxy),df=n-2,s2=df>0?sse/df:NaN,se=Math.sqrt(s2/sxx),t=b/se,p=df>0?2*(1-jStat.studentt.cdf(Math.abs(t),df)):NaN,r2=syy>0?1-sse/syy:0,ar2=df>0?1-(1-r2)*(n-1)/df:NaN,sea=Math.sqrt(s2*(1/n+mx*mx/sxx));
  return {n,a,b,se,sea,t,p,r2,ar2,df}}
-function invS(M){const n=M.length,A=M.map((r,i)=>{const e=Array(n).fill(0);e[i]=1;return [...r,...e]});const sc=Math.max(...M.map((r,i)=>Math.abs(r[i])))||1;
+function invS(M){if(M.length&&M.every((r,i)=>r[i]>0)){const s=M.map((r,i)=>Math.sqrt(r[i])),I=invS0(M.map((r,i)=>r.map((v,j)=>v/(s[i]*s[j]))));return I&&I.map((r,i)=>r.map((v,j)=>v/(s[i]*s[j])))}return invS0(M)}
+function invS0(M){const n=M.length,A=M.map((r,i)=>{const e=Array(n).fill(0);e[i]=1;return [...r,...e]});const sc=Math.max(...M.map((r,i)=>Math.abs(r[i])))||1;
  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];const pv=A[c][c];if(Math.abs(pv)<1e-11*sc)return null;
   for(let k=0;k<2*n;k++)A[c][k]/=pv;for(let r=0;r<n;r++)if(r!==c){const q=A[r][c];if(q)for(let k=0;k<2*n;k++)A[r][k]-=q*A[c][k]}}return A.map(r=>r.slice(n))}
 function stepDec(st){let d=0;while(d<6&&Math.abs(Math.round(st*10**d)-st*10**d)>1e-6*10**d)d++;return d}
@@ -1196,9 +1197,14 @@ function swTest(x0){const x=[...x0].sort((a,b)=>a-b),n=x.length;if(n<3||n>5000)r
   else{const xx=Math.log(n);m=poly([-1.5861,-.31082,-.083751,.0038915],xx);s=Math.exp(poly([-.4803,-.082676,.0030302],xx))}p=1-zcdf((y-m)/s)}
  return {W,p}}
 /* least squares with full output: X rows include intercept column */
-function lsq(X,y){const n=X.length,k=X[0].length,XtX=Array.from({length:k},(_,a)=>Array.from({length:k},(_,b)=>X.reduce((s,r)=>s+r[a]*r[b],0)));const Xi=invS(XtX);if(!Xi)return null;
- const Xty=Array.from({length:k},(_,a)=>X.reduce((s,r,i)=>s+r[a]*y[i],0)),b=Xi.map(r=>r.reduce((s,v,j)=>s+v*Xty[j],0)),fit=X.map(r=>r.reduce((s,v,j)=>s+v*b[j],0)),res=y.map((v,i)=>v-fit[i]);
- return {b,fit,res,Xi,sse:sum(res.map(v=>v*v))}}
+function lsq(X,y){const n=X.length,k=X[0].length;if(n<k)return null;const s=Array.from({length:k},(_,j)=>Math.sqrt(X.reduce((a,r)=>a+r[j]*r[j],0))||1),A=X.map(r=>r.map((v,j)=>v/s[j])),q=[...y];
+ for(let j=0;j<k;j++){let nr=0;for(let i=j;i<n;i++)nr+=A[i][j]*A[i][j];nr=Math.sqrt(nr);if(nr<1e-10)return null;const al=A[j][j]>0?-nr:nr,v=[];for(let i=j;i<n;i++)v.push(A[i][j]);v[0]-=al;const vn=v.reduce((a,x)=>a+x*x,0);
+  if(vn>0){for(let c=j;c<k;c++){let d=0;for(let i=j;i<n;i++)d+=v[i-j]*A[i][c];const f=2*d/vn;for(let i=j;i<n;i++)A[i][c]-=f*v[i-j]}let d=0;for(let i=j;i<n;i++)d+=v[i-j]*q[i];const f=2*d/vn;for(let i=j;i<n;i++)q[i]-=f*v[i-j]}}
+ for(let j=0;j<k;j++)if(Math.abs(A[j][j])<1e-9)return null;
+ const z=Array(k).fill(0);for(let j=k-1;j>=0;j--){let t=q[j];for(let c=j+1;c<k;c++)t-=A[j][c]*z[c];z[j]=t/A[j][j]}const b=z.map((v,j)=>v/s[j]);
+ const Ri=[...Array(k)].map(()=>Array(k).fill(0));for(let j=k-1;j>=0;j--){Ri[j][j]=1/A[j][j];for(let c=j+1;c<k;c++){let t=0;for(let m=j+1;m<=c;m++)t+=A[j][m]*Ri[m][c];Ri[j][c]=-t/A[j][j]}}
+ const Xi=[...Array(k)].map((_,a)=>[...Array(k)].map((_,c)=>{let t=0;for(let m=Math.max(a,c);m<k;m++)t+=Ri[a][m]*Ri[c][m];return t/(s[a]*s[c])}));
+ const fit=X.map(r=>r.reduce((a,v,j)=>a+v*b[j],0)),res=y.map((v,i)=>v-fit[i]);return {b,fit,res,Xi,sse:sum(res.map(v=>v*v))}}
 /* Sum of squares for a factor: groups key -> values */
 function grpTot(keys,y){const m=new Map();keys.forEach((k,i)=>{const o=m.get(k)||{t:0,n:0};o.t+=y[i];o.n++;m.set(k,o)});let s=0;m.forEach(o=>s+=o.t*o.t/o.n);return s}
 /* ANOVA table HTML */
@@ -1468,7 +1474,7 @@ function rgRun(){const iv=(RGO.iv||[]).filter(j=>j!==RGO.dv);if(!iv.length){wtEr
  if(k>2){const Z=X.map(r=>r.slice(1)),zm=Z[0].map((_,c)=>mean(Z.map(r=>r[c]))),zs=Z[0].map((_,c)=>sdv(Z.map(r=>r[c]))),Rm=zm.map((_,a)=>zm.map((_,b)=>Z.reduce((s,r)=>s+(r[a]-zm[a])*(r[b]-zm[b]),0)/((n-1)*zs[a]*zs[b]))),Ri=invS(Rm);co.slice(1).forEach((c,a)=>c.vif=Ri?Ri[a][a]:NaN)}else if(k===2)co[1].vif=1;
  const e=L.res,dw=e.slice(1).reduce((s,v,i)=>s+(v-e[i])**2,0)/L.sse,e2=e.map(v=>v*v),Lb=lsq(X,e2),me2=mean(e2),bpR2=1-Lb.sse/e2.reduce((s,v)=>s+(v-me2)**2,0),bp=n*bpR2,bpp=1-chicdf(bp,k-1),sw=swTest(e);
  const ll=-n/2*(Math.log(2*Math.PI)+Math.log(L.sse/n)+1);
- RGR={dv:bsName(RGO.dv),n,k,df,s2,r2,ar2,F,pF:pF_,ssr,sse:L.sse,sst,co,dw,bp,bpp,sw,fit:L.fit,res:e,y,aic:2*k-2*ll,terms};rgRes();return true}
+ RGR={dv:bsName(RGO.dv),n,k,df,s2,r2,ar2,F,pF:pF_,ssr,sse:L.sse,sst,co,dw,bp,bpp,sw,fit:L.fit,res:e,y,aic:2*(k+1)-2*ll,terms};rgRes();return true}
 function rgRes(){if(!$('#right'))return;const R=RGR,sg=R.co.slice(1).filter(c=>c.p<.05),dvl=esc(R.dv),pt=p=>pTxt(p).replace('&lt;','<'),hiV=R.co.filter(c=>c.vif>10);
  const strongest=[...R.co.slice(1)].sort((a,b)=>Math.abs(b.beta)-Math.abs(a.beta))[0];
  let it=`The model explains ${f(100*R.r2,1)}% of the variation in ${dvl} (adjusted R² = ${f(R.ar2,3)}) and is ${R.pF<.05?'significant':'not significant'} overall (F<sub>${R.k-1},${R.df}</sub> = ${f(R.F,2)}, ${pTxt(R.pF)}). `;
