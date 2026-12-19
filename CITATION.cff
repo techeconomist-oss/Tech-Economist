@@ -6,7 +6,7 @@ authors:
   - family-names: "Jagadeshwaran"
     given-names: "P."
     affiliation: "Tech Economist, Coimbatore"
-version: "1.5.0"
+version: "1.5.1"
 doi: "10.5281/zenodo.25275402"
 identifiers:
   - type: doi
