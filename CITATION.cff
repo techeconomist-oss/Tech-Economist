@@ -6,7 +6,7 @@ authors:
   - family-names: "Jagadeshwaran"
     given-names: "P."
     affiliation: "Tech Economist, Coimbatore"
-version: "1.6.0"
+version: "1.7.0"
 doi: "10.5281/zenodo.25275402"
 identifiers:
   - type: doi
@@ -36,7 +36,7 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.25595566"
     description: "TE Lab version 1.6.0"
-date-released: "2026-12-24"
+date-released: "2026-12-26"
 license: CC-BY-NC-ND-4.0
 url: "https://www.techeconomist.in/analytical-tools.html"
 repository-code: "https://github.com/techeconomist-oss/Tech-Economist"
@@ -51,3 +51,5 @@ keywords:
   - Markov chain
   - technical efficiency
   - policy analysis matrix
+  - market integration
+  - price forecasting
